@@ -1,0 +1,3 @@
+## `autosplit` command
+
+**TODO**
