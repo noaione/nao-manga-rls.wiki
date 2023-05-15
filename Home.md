@@ -10,11 +10,15 @@ pip install -U git+https://github.com/noaione/nao-manga-rls.git
 Make sure you have [`git`](https://git-scm.com/) installed so `pip` can install from a Git repository.
 
 
-### Navigation
+### Commands
 
-You can see the sidebar for navigation or here:
+You can see the sidebar for command or here:
 
-- [`autosplit`]
-- [`autosplit`]
-- [`autosplit`]
-- [`autosplit`]
+- [`autosplit`](#) **TODO**
+- [`manualsplit`](#) **TODO**
+- [`merge`](#) **TODO**
+- [`optimize`](#) **TODO**
+- [`pack`](#) **TODO**
+- [`releases`](#) **TODO**
+- [`spreads`](#) **TODO**
+- [`tag`](#) **TODO**
