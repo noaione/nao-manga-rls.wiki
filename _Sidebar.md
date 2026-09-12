@@ -1,13 +1,29 @@
 ## **`nmanga` scripts wiki**
 
 - [Welcome](https://github.com/noaione/nao-manga-rls/wiki)
-- **Configuration** **TODO**
-- **Commands**
-  - [autosplit](https://github.com/noaione/nao-manga-rls/wiki/autosplit) **TODO**
-  - [`manualsplit`](#) **TODO**
-  - [`merge`](#) **TODO**
-  - [`optimize`](#) **TODO**
-  - [`pack`](#) **TODO**
-  - [`releases`](#) **TODO**
-  - [`spreads`](#) **TODO**
-  - [`tag`](#) **TODO**
+- [Configuration](https://github.com/noaione/nao-manga-rls/wiki/configuration)
+- **Analyze**
+  - [Analysis commands](https://github.com/noaione/nao-manga-rls/wiki/analysis)
+  - [Lookup commands](https://github.com/noaione/nao-manga-rls/wiki/lookup)
+- **Automatic processing**
+  - [Automatic processing commands](https://github.com/noaione/nao-manga-rls/wiki/auto-processing)
+- **Machine learning**
+  - [ML processing commands](https://github.com/noaione/nao-manga-rls/wiki/ml-processing)
+- **Archive processing**
+  - [Archive commands](https://github.com/noaione/nao-manga-rls/wiki/archive)
+- **Release management**
+  - [releases](https://github.com/noaione/nao-manga-rls/wiki/releases)
+  - [releasesch](https://github.com/noaione/nao-manga-rls/wiki/releasesch)
+  - [tag](https://github.com/noaione/nao-manga-rls/wiki/tag)
+  - [Release utilities](https://github.com/noaione/nao-manga-rls/wiki/release-utilities)
+- **Packing utilities**
+  - [pack](https://github.com/noaione/nao-manga-rls/wiki/pack)
+  - [Packing utilities](https://github.com/noaione/nao-manga-rls/wiki/packing-utilities)
+- **Splitting utilities**
+  - [autosplit](https://github.com/noaione/nao-manga-rls/wiki/autosplit)
+  - [manualsplit](https://github.com/noaione/nao-manga-rls/wiki/manualsplit)
+  - [merge](https://github.com/noaione/nao-manga-rls/wiki/merge)
+- **Image utilities**
+  - [Image utilities](https://github.com/noaione/nao-manga-rls/wiki/image-utilities)
+  - [optimize](https://github.com/noaione/nao-manga-rls/wiki/optimize)
+  - [spreads](https://github.com/noaione/nao-manga-rls/wiki/spreads)
