@@ -1,8 +1,30 @@
 ## Automatic processing commands
 
+These commands apply automatic image analysis rather than requiring explicit
+black and white levels for every image. The implementations differ:
+
+- `autolevel2` uses Pillow for both analysis and conversion and is the preferred
+  option for most workflows. It is much faster than the ImageMagick path and,
+  in project testing, produces results that look nearly identical.
+- `autolevel` uses ImageMagick for image conversion and remains useful when
+  matching the established ImageMagick pipeline or comparing output.
+- `autoposterize` chooses a bit depth from the shades present in each image and
+  writes PNG output. It copies images that do not need posterization.
+
+All three commands write to a separate output directory. Use `analyze-peaks`
+when you want to inspect the level decisions without processing files.
+
 ### `autolevel`
 
 Adjust image levels with ImageMagick using histogram peak analysis.
+
+`autolevel` analyzes each image, writes diagnostic data to
+`autolevel_debug.json` in the current working directory, and asks for
+confirmation before applying changes. Images whose levels do not need
+adjustment are copied to the output. Processed images use the requested
+`--format`; `auto` preserves the input format, while `--no-white` changes only
+the black level. Use [`autolevel2`](#autolevel2) first unless ImageMagick
+compatibility is specifically required.
 
 ```text
 Usage: nmanga autolevel [OPTIONS] FOLDER_PATH
@@ -46,6 +68,15 @@ Options
 
 Experimental Pillow-based level adjustment.
 
+`autolevel2` follows the same peak-based idea but performs conversion through
+Pillow instead of ImageMagick. It is the preferred implementation because it
+is substantially faster in practice while producing nearly identical-looking
+output in project testing. It is useful when a Python-only path is needed or
+when recursive folder processing is convenient. Without
+`--keep-colorspace`, adjusted images are converted to grayscale; unchanged
+images are copied unless `--force-gray` is used. PNG is the default output
+format.
+
 ```text
 Usage: nmanga autolevel2 [OPTIONS] FOLDER_PATH
 
@@ -87,6 +118,13 @@ Options
 ### `autoposterize`
 
 Experimental Pillow-based analysis and posterization to an optimal bit depth.
+
+`autoposterize` examines the distribution of shades in each image and selects
+an appropriate bit depth instead of applying one fixed value to every file.
+Images are always written as PNG. `--palette-mode` uses Pillow palette mapping
+and may produce better results for some artwork, at the cost of different
+color mapping behavior. A threshold of `0.01` is used by default to decide
+which shades are significant.
 
 ```text
 Usage: nmanga autoposterize [OPTIONS] FOLDER_PATH

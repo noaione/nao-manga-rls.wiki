@@ -2,6 +2,12 @@
 
 Create a release for one chapter and format its filenames.
 
+`releasesch` is the chapter-specific counterpart to [`releases`](releases).
+It requires `--chapter`, optionally accepts an associated `--volume`, and
+formats every page in one directory with chapter metadata. Like `releases`, it
+renames files in place and can tag or optimize them; it does not create the
+final archive.
+
 ```text
 Usage: nmanga releasesch [OPTIONS] FOLDER_PATH
 
@@ -93,3 +99,7 @@ Input filenames need at least one of these patterns:
 Other filename text is ignored and retained in final filename.
 
 Use publication type `none` to omit `[dig]` from image filenames.
+
+Use `releasesch` when all pages belong to one known chapter. Use `releases`
+when filenames contain volume and chapter information that nmanga should parse
+across a series or volume directory.

@@ -2,6 +2,14 @@
 
 Tag images with EXIF metadata. Supported formats: `.jpg`, `.jpeg`, `.png`, `.webp`, `.tiff`, `.avif`, and `.jxl`.
 
+`tag` writes release metadata into each supported image without changing its
+pixels or filename. It needs either `--volume` or `--chapter` to construct the
+release name stored in EXIF. Use [`rawtag`](release-utilities#rawtag) when you
+only need caller-provided title metadata and do not want release numbering.
+
+The command requires ExifTool and processes a directory in place. Unsupported
+image formats are skipped.
+
 ```text
 Usage: nmanga tag [OPTIONS] FOLDER_PATH
 

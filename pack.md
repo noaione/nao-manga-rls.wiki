@@ -2,6 +2,12 @@
 
 Pack a release into an archive. Default output is `.cbz`; `cb7` and `epub` are also supported.
 
+`pack` starts with a directory of images and creates a new archive. It can
+produce CBZ, CB7, or an image-based EPUB with `--mode`; it does not preserve an
+existing EPUB's XHTML or OPF structure. For that use case, see
+[`packepub`](packing-utilities#packepub), which repackages a full extracted
+EPUB directory.
+
 ```text
 Usage: nmanga pack [OPTIONS] FOLDER_PATH
 

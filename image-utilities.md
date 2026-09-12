@@ -1,8 +1,29 @@
 ## Image utility commands
 
+These commands transform image pixels or encoding. Most write to a required
+output directory, so the source directory remains available for comparison.
+The main choices are:
+
+- `forcegray` converts every image to grayscale PNG and, when run in place,
+  moves originals into `backup`.
+- `posterize` reduces every image to one fixed bit depth; `autoposterize` in
+  [automatic processing](auto-processing) chooses the depth per image.
+- `rescale` changes dimensions and requires a resize kernel plus a target mode.
+- `jpegify` and `jxlify` change image encoding to save space. They are not
+  interchangeable quality controls: JPEG uses a quality percentage, while
+  JPEG XL defaults to visual distance and also exposes encoder effort.
+- `mixmatch` combines matching image names from two directories into a new
+  directory.
+
 ### `forcegray`
 
 Convert images to grayscale with ImageMagick.
+
+`forcegray` disables alpha and converts every discovered image to grayscale
+PNG. If `--output` is omitted, it writes the PNG beside the source and moves
+the original files into `<input>/backup`; supplying a different output keeps
+the originals where they are. This is useful for normalizing RGB files that
+contain only monochrome artwork.
 
 ```text
 Usage: nmanga forcegray [OPTIONS] FOLDER_PATH
@@ -29,6 +50,11 @@ Options
 ### `posterize`
 
 Posterize images to a fixed bit depth with Pillow.
+
+`posterize` maps each image to the requested number of bits per channel and
+always writes PNG output. Lower values reduce file size and shade count but
+can introduce banding. `--use-ssimulacra2` asks VapourSynth to check the result
+and attempt a correction when its score falls below `--ssim-min`.
 
 ```text
 Usage: nmanga posterize [OPTIONS] FOLDER_PATH
@@ -63,6 +89,12 @@ Options
 ### `rescale`
 
 Resize images with a selected kernel and target mode.
+
+`rescale` requires a kernel and either a factor or target dimensions. `Exact`
+uses both width and height as fixed dimensions, `Width` or `Height` preserves
+the other dimension, `Fit` fits within the supplied bounds, and `Multiply`
+uses a scale factor. `Lanczos` is a common high-quality choice; `Nearest` is
+useful when preserving hard-edged pixel art matters more than smoothness.
 
 ```text
 Usage: nmanga rescale [OPTIONS] FOLDER_PATH
@@ -110,6 +142,11 @@ Use the required `--kernel` plus a factor or target dimensions as appropriate fo
 
 Convert images to JPEG with cjpegli.
 
+`jpegify` creates JPEG files with the same base names in the output directory.
+Quality `98` is the default and is suitable when reducing size while keeping
+high visual quality. Because JPEG is lossy and does not preserve alpha, review
+transparent or line-art pages before replacing the originals.
+
 ```text
 Usage: nmanga jpegify [OPTIONS] FOLDER_PATH
 
@@ -141,6 +178,11 @@ Options
 ### `jxlify`
 
 Convert images to JPEG XL with `cjxl`.
+
+`jxlify` creates `.jxl` files with the same base names. By default it uses
+`--distance 1.0`, which is intended to be visually lossless; `--quality` and
+`--distance` are mutually exclusive. Higher `--effort` values spend more CPU
+time to reduce output size at the same quality target.
 
 ```text
 Usage: nmanga jxlify [OPTIONS] FOLDER_PATH
@@ -182,6 +224,12 @@ Options
 ### `mixmatch`
 
 Mix and match images from two directories.
+
+`mixmatch` pairs the sorted image lists from both input directories, requires
+matching filename stems, and copies the smaller file from each pair to the
+output directory. Use it when two encodes contain the same pages and you want
+to keep the smaller file per page. Name mismatches are skipped and neither
+input directory is modified.
 
 ```text
 Usage: nmanga mixmatch [OPTIONS] FOLDER_PATH FOLDER_PATH

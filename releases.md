@@ -2,6 +2,15 @@
 
 Create a release from `comix`-formatted filenames.
 
+`releases` is for a volume or a folder containing multiple volumes. It parses
+the existing volume, chapter, and page markers, renames images in place to
+nmanga's release format, and can optionally run Pingo optimization and
+ExifTool tagging afterward. It does not create an archive; use [`pack`](pack)
+after the filenames and metadata are ready.
+
+The command is intentionally filename-driven. If an image does not match the
+expected page pattern, processing stops instead of guessing a page number.
+
 ```text
 Usage: nmanga releases [OPTIONS] FOLDER_PATH
 
@@ -77,9 +86,10 @@ Options:
 - `--pingo-exec`: path to pingo executable.
 - `--threads`: processing thread count; default `6`.
 
-After selecting folder or archive, command asks questions, then renames and tags files according to supplied options.
-
-This uses same inquiry method as `manualsplit`.
+The command renames files in the input directory. With the default
+`--tag`, it also writes EXIF metadata when ExifTool is available. Add
+`--optimize` to run Pingo after renaming. These operations modify the input
+directory, so keep a backup or work on a copy when the original names matter.
 
 Input filenames must match pattern similar to:
 
