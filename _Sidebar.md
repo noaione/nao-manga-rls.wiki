@@ -10,7 +10,9 @@
 - **Machine learning**
   - [ML processing commands](https://github.com/noaione/nao-manga-rls/wiki/ml-processing)
 - **Archive processing**
-  - [Archive commands](https://github.com/noaione/nao-manga-rls/wiki/archive)
+  - [Archive overview](https://github.com/noaione/nao-manga-rls/wiki/archive)
+  - [EPUB](https://github.com/noaione/nao-manga-rls/wiki/epub)
+  - [PDF](https://github.com/noaione/nao-manga-rls/wiki/pdf)
 - **Release management**
   - [releases](https://github.com/noaione/nao-manga-rls/wiki/releases)
   - [releasesch](https://github.com/noaione/nao-manga-rls/wiki/releasesch)
@@ -25,5 +27,8 @@
   - [merge](https://github.com/noaione/nao-manga-rls/wiki/merge)
 - **Image utilities**
   - [Image utilities](https://github.com/noaione/nao-manga-rls/wiki/image-utilities)
+  - [Image operations](https://github.com/noaione/nao-manga-rls/wiki/imops)
   - [optimize](https://github.com/noaione/nao-manga-rls/wiki/optimize)
   - [spreads](https://github.com/noaione/nao-manga-rls/wiki/spreads)
+- **Orchestration**
+  - [orchestra](https://github.com/noaione/nao-manga-rls/wiki/orchestra)

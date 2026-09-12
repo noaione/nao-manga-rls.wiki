@@ -1,6 +1,6 @@
-## Welcome to this `nmanga` wiki!
+## Welcome to `nmanga` wiki!
 
-This wiki documents `nmanga` CLI commands and setup. Orchestration documentation will be added separately.
+This wiki documents `nmanga` CLI commands, setup, and orchestration workflows.
 
 Before you start, make sure you have `nmanga` installed:
 ```sh
@@ -21,14 +21,15 @@ Use sidebar for individual command pages. Grouped docs:
 - [Lookup](lookup)
 - [Automatic processing](auto-processing)
 - [Machine-learning processing](ml-processing)
-- [Archive processing](archive)
+- [EPUB processing](epub)
+- [PDF processing](pdf)
 - [Release utilities](release-utilities)
 - [Packing utilities](packing-utilities)
 - [Image utilities](image-utilities)
+- [Image operations](imops)
+- [Orchestration](orchestra)
 
 Individual pages cover splitting, release, packing, image optimization, spread, tagging, and configuration commands.
-
-`orchestra` is intentionally not documented yet.
 
 ### Global options
 
