@@ -8,7 +8,8 @@ Usage: nmanga imops [OPTIONS] COMMAND [ARGS]...
   Image operations toolsets
 
 Commands
-  chop  Chop/crop images in a directory
+  chop    Chop/crop images in a directory
+  deblur  Deblur/sharpen images in a directory
 ```
 
 ### `imops chop`
@@ -42,4 +43,86 @@ Options
   -lt,--left    INTEGER RANGE [x>=0]  (Default: 0)
   -rt,--right   INTEGER RANGE [x>=0]  (Default: 0)
   -h,--help                            Show this message and exit.
+```
+
+### `imops deblur`
+
+Deblur or sharpen images with a CPU-based Pillow/NumPy operation. The source
+images are left unchanged. Every processed image is written as a PNG using the
+source filename stem, so `page-001.jpg` becomes `page-001.png` in the output
+directory. Existing output files are skipped unless `--force` is supplied.
+
+Use `--recursive` to process nested image folders. Recursive results are placed
+under a matching subdirectory in the output directory.
+
+Two methods are available:
+
+- `deconv` performs iterative deconvolution and is the default. It can recover
+  more detail, but takes longer and is more likely to create ringing when
+  strength or overshoot is too high.
+- `edge` uses an edge-masked unsharp mask. It is cheaper and more conservative
+  when only fine edge sharpening is needed. `--iterations` has no effect in
+  this mode.
+
+```text
+Usage: nmanga imops deblur [OPTIONS] FOLDER_PATH
+
+  Deblur/sharpen images in a directory
+
+Output Options
+  -o,--output  DIRECTORY  The output directory/file to save the results
+                          (Required)
+
+Input Options
+  -r,--recursive  Recursively lookup in subdirectories (only when a folder is
+                  given)
+  -f,--force      Force overwrite or move existing files
+
+Performance Options
+  -t,--threads  INTEGER RANGE [x>0]  The number of threads to use for
+                                   processing (Default: 6)
+
+Arguments
+  PATH_OR_ARCHIVE  FOLDER_PATH  (Required)
+
+Options
+  -dm,--method      [deconv|edge]  Deblurring method (Default: deconv)
+  -ra,--radius      FLOAT RANGE 0.1<=x<=10.0  Gaussian blur radius in pixels
+                                             (Default: 0.8)
+  -s,--strength     FLOAT RANGE 0.0<=x<=5.0  Correction strength
+                                             (Default: 0.65 for deconv,
+                                              0.85 for edge)
+  -it,--iterations  INTEGER RANGE [x>=0]     Deconv refinement passes
+                                             (Default: 6; ignored by edge)
+  -et,--threshold   FLOAT RANGE 0.0<=x<=255.0  Edge threshold in 8-bit gray
+                                               levels (Default: 2.0)
+  -ov,--overshoot   FLOAT RANGE 0.0<=x<=255.0  Allowed overshoot in 8-bit
+                                               levels (Default: 0.0)
+  -h,--help         Show this message and exit.
+```
+
+Parameter guidance:
+
+- `--radius` controls the scale of softness being corrected. Lower values
+  target fine lines; higher values target coarser softness.
+- `--strength` controls how strongly the correction is applied. Start with the
+  default and raise it gradually.
+- `--iterations` affects only `deconv`; higher values can recover more detail
+  at the cost of processing time.
+- `--threshold` controls which edges receive sharpening. Lower values include
+  faint edges and texture; higher values focus on stronger edges.
+- `--overshoot` permits values to exceed local extremes. It can look crisper,
+  but non-zero values may introduce halos or ringing.
+
+Examples:
+
+```sh
+# Default iterative deconvolution
+nmanga imops deblur ./pages -o ./pages-deblurred
+
+# Faster, conservative edge sharpening
+nmanga imops deblur ./pages -o ./pages-sharpened --method edge --strength 0.85
+
+# Process nested folders and replace existing PNG output
+nmanga imops deblur ./releases -o ./processed --recursive --force
 ```
