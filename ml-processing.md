@@ -53,9 +53,10 @@ Options
       Inference backend; naming one makes it mandatory (Default: auto)
   -b, --batch-size INTEGER RANGE x>0  Batch size; higher uses more VRAM (Default: 64)
   -t, --tile-size INTEGER RANGE x>0  Tile size; higher uses more VRAM (Default: 128)
-  -to, --tile-overlap INTEGER RANGE x>=0  Tile overlap (Default: 0)
+  -to, --tile-overlap INTEGER RANGE x>=0  Total overlap between neighbouring tiles (Default: 0)
   -cs, --contrast-stretch  Apply contrast stretching; can worsen some results
-  -bg, --background [black|white]  Padding background (Default: black)
+  --tta  Average each batch over its 8 flips/rotations; about 8x slower
+  -bg, --background [black|white]  Padding background, non-overlapping runs only (Default: black)
   -qs, --quant-size [fp16|fp32|bf16]  Engine precision (Default: fp16)
   -ws, --workspace-size INTEGER RANGE x>0  TensorRT workspace in MiB (Default: 75% of GPU memory)
   -cg, --cuda-graph / --no-cuda-graph  CUDA graph replay for TensorRT RTX (Default: enabled)
@@ -67,7 +68,10 @@ Arguments
   FOLDER_PATH  (Required)
 ```
 
-- Tile overlap must be under half the tile size.
+- Tiling uses the waifu2x overlap-add: `--tile-overlap` is the total overlap between two tiles, so the stride is `tile - overlap` and it must be smaller than the tile size.
+- Overlapping runs replicate the page edge instead of padding with `--background`, so the outer tiles don't pick up a black/white border; `--background` only applies to non-overlapping runs.
+- `--tta` averages each batch over its 8 flips/rotations (test-time augmentation), for about 8x the inference time.
+- The model is fed the precision it declares (fp16/fp32), and a short final batch is padded up to a static model's declared batch.
 - Naming `--backend` makes it mandatory; `auto` never picks `trt-rtx`.
 - `--workspace-size` and `--cuda-graph` only apply to TensorRT.
 - [orchestra](orchestra) `denoise`/`upscale` use the same settings.
@@ -108,7 +112,7 @@ Arguments
   FOLDER_PATH  (Required)
 ```
 
-- JaNai tiling: edge tiles are replicate-padded, so 256/32 uses a 224px stride, not the ONNX tiler's 192px.
+- JaNai tiling: edge tiles are replicate-padded, so 256/32 uses a 224px stride. The ONNX tiler now uses the same `tile - overlap` stride, but the two still differ in how tiles are blended.
 - `--compile` is CUDA/`fast` only and needs Triton; on out-of-memory, lower `--tile-size` or drop it (the error lists the resolved settings).
 
 ### `nmanga torch to-onnx`

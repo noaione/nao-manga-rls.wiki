@@ -326,9 +326,10 @@ Required: `model` (ONNX file).
 - `device_id`: default `0`.
 - `batch_size`: at least `1`; default `64`.
 - `tile_size`: at least `64`; default `128`.
-- `tile_overlap`: default `0`; must be less than half `tile_size`.
-- `background`: `black` or `white`; default `black`.
+- `tile_overlap`: total overlap between neighbouring tiles (stride is `tile_size - tile_overlap`); default `0`; must be smaller than `tile_size`.
+- `background`: `black` or `white`; default `black`. Only pads non-overlapping runs; overlapping runs replicate the page edge.
 - `contrast_strectch`: default `false` (schema spelling).
+- `tta`: average each batch over its 8 flips/rotations (test-time augmentation); default `false`, about 8x slower.
 - `backend`: `auto` (default) or `trt-rtx`, `trt`, `cuda`, `amdgpu`, `migraphx`, `openvino`, `coreml`, `mlx`, `webgpu`.
 - `data_type`: `fp32`, `fp16`, or `bf16`; default `fp16`.
 - `workspace_size`: TensorRT workspace in MiB; default `null` (75% of GPU memory).
