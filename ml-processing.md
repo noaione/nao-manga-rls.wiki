@@ -112,7 +112,7 @@ Arguments
   FOLDER_PATH  (Required)
 ```
 
-- JaNai tiling: edge tiles are replicate-padded, so 256/32 uses a 224px stride. The ONNX tiler now uses the same `tile - overlap` stride, but the two still differ in how tiles are blended.
+- Torch tiling: edge tiles are replicate-padded, so 256/32 uses a 224px stride. The ONNX tiler now uses the same `tile - overlap` stride, but the two still differ in how tiles are blended.
 - `--compile` is CUDA/`fast` only and needs Triton; on out-of-memory, lower `--tile-size` or drop it (the error lists the resolved settings).
 
 ### `nmanga torch to-onnx`
