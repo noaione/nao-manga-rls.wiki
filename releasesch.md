@@ -17,11 +17,12 @@ Release Options
   -pub, --publisher TEXT        The publisher of the series (Required)
   -ch, --chapter INT_OR_FLOAT   The chapter of the series release
   -vol, --volume INTEGER|FLOAT|RANGE (e.g. 1-2)
-                                The volume of the series release, supports
-                                omnibus range like `1-2`
+                                The volume of the series release (a single
+                                volume; omnibus ranges are rejected)
   -pt, --publication-type [digital|magazine|scan|web|digital-raw|magazine-raw|mix|none]
                                 The publication type for this series, use none
-                                to remove it from image filename (Default: web)
+                                to remove it from image filename (Default:
+                                digital)
   -c, --credit TEXT             The ripper credit for this series (Default: nao)
   -e, --email TEXT              The ripper email for this series (Default:
                                 noaione@protonmail.ch)
@@ -46,8 +47,10 @@ Executable Path
 
 Performance Options
   -th, --threads INTEGER RANGE x>0
-                                The number of threads to use for processing
-                                (Default: 6)
+                                How many pages to process at once: worker
+                                threads for the Pillow paths, open PNG write
+                                requests for the VapourSynth ones
+                                (Default: half the CPU thread count)
 
 Arguments
   PATH_OR_ARCHIVE  FOLDER_PATH  (Required)
@@ -69,7 +72,7 @@ Options:
 - `--publisher`: publisher.
 - `--chapter`: chapter number.
 - `--chapter-title`: chapter title, inserted between publication type and publisher.
-- `--volume`: associated volume; supports omnibus ranges such as `1-2`; defaults to `(NA)` when omitted.
+- `--volume`: associated volume; a single volume only — omnibus ranges such as `1-2` are rejected; defaults to `(NA)` when omitted.
 - `--publication-type`: `digital`, `magazine`, `scan`, `web`, `digital-raw`, `magazine-raw`, `mix`, or `none`.
 - `--credit`: ripper or group name.
 - `--email`: email used for EXIF tagging.
@@ -82,7 +85,7 @@ Options:
 - `--bracket-type`: bracket used around ripper name.
 - `--exiftool-exec`: path to exiftool executable.
 - `--pingo-exec`: path to pingo executable.
-- `--threads`: processing thread count; default `6`.
+- `--threads`: number of pages processed at once; default is half the CPU thread count.
 
 Examples:
 

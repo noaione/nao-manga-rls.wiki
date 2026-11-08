@@ -13,6 +13,7 @@ Commands:
   gen       Generate a default orchestrator configuration file
   run       Run the orchestrator with the given configuration file
   validate  Validate the orchestrator configuration file
+  run-target  Run the orchestrator action chain on a single target directory
 ```
 
 #### `orchestra gen`
@@ -67,6 +68,58 @@ Usage: nmanga orchestra validate [OPTIONS] INPUT_FILE
 
 Validates JSON and Pydantic model constraints without processing images. `--simulate` additionally prints the resolved first-volume workflow and calls every action in dry-run mode. Simulation uses only the first volume; it does not validate the real output of every volume.
 
+#### `orchestra run-target`
+
+```text
+Usage: nmanga orchestra run-target [OPTIONS] TARGET_DIR
+
+Release Options
+  -vol, --volume INTEGER|FLOAT|RANGE (e.g. 1-2)
+                        The volume number of the target, supports omnibus range
+                        like `1-2`. When not provided, the target is treated as
+                        a oneshot.
+  -oshot, --is-oneshot  Treat the target as a oneshot, this will not add volume
+                        to the filename
+  -r, --revision INTEGER RANGE x>=1
+                        The revision of the release, if the number 1 provided it
+                        will not put in the filename (Default: 1)
+  -ex, --extra-meta TEXT
+                        Extra metadata to add to the archive filename
+
+Execution Options
+  --dry-run             Only show what each action would do without touching any
+                        file
+
+Executable Path
+  -me, --magick-exec TEXT    Path to the magick executable (Default: magick)
+  -pe, --pingo-exec TEXT     Path to the pingo executable (Default: pingo)
+  -ee, --exiftool-exec TEXT  Path to the exiftool executable (Default: exiftool)
+  -cje, --cjpegli-exec TEXT  Path to the cjpegli executable (Default: cjpegli)
+
+Arguments
+  TARGET  DIRECTORY  (Required)
+
+Options
+  --config CONFIG_FILE  Path to the orchestrator configuration file (Required)
+  -h, --help            Show this message and exit.
+```
+
+`run-target` runs the configured action chain against one directory instead of the
+volumes listed in the configuration. The target must live inside the configured
+`base_path` (resolved relative to the configuration file) and cannot be the base
+path itself.
+
+The target becomes an ephemeral volume. `--volume` supplies its number and accepts
+omnibus ranges such as `1-2`; omitting it treats the target as a oneshot, so no
+volume number is added to generated filenames. `--is-oneshot` forces that
+oneshot naming even when a volume is supplied. `--revision` and `--extra-meta`
+behave like their `orchestra run` equivalents.
+
+Because the target has no chapter, spread, or color-page metadata, `rename` and
+`spreads` actions are refused before anything runs; the action list is shared with
+`orchestra run`. Use `orchestra run` when a workflow needs those actions.
+`--dry-run` prints what every action would do without touching a file.
+
 ### Execution model
 
 For each volume, the initial current directory is:
@@ -104,6 +157,8 @@ Important current path behavior:
 - `pack` uses `source_dir` when supplied, otherwise current directory. Archive output is written beside that source directory.
 - A later action sees earlier action output only when the earlier action updates current directory or the later action explicitly points to that output.
 - `pack.source_dir` is passed directly as a `Path`; use an absolute path when its location must not depend on the process working directory.
+
+`orchestra run-target` reuses this model for a single directory. The target is resolved against `<directory containing CONFIG_FILE>/<base_path>` and becomes a volume whose `path` is the target relative to that base path; the resolved output directory must match the target exactly. Actions then write under the same `<base_path>/<volume.path>` layout as a normal run.
 
 ### Top-level JSON shape
 
@@ -180,7 +235,7 @@ Each object in `volumes` describes one directory and its release metadata.
 - `year`: four-digit year from `1000` to `9999`; default is current year in JST.
 - `oneshot`: boolean, default `false`. Omits volume number from one-shot archive/tag names.
 - `spreads`: array of inclusive page pairs, for example `[[2, 3], [18, 19]]`.
-- `colors`: list of page numbers, or `"auto"`. `"auto"` requires `metafields.color_model` when the workflow contains color-aware actions.
+- `colors`: list of page numbers, `"auto"`, or `null`. `"auto"` requires `metafields.color_model` when the workflow contains color-aware actions. `null` marks the color pages as unknown so color-aware actions detect them on the fly, instead of treating the volume as having no color pages.
 - `meta_naming`: array of `{ "tag": "Cover", "page": 0 }` objects. `page` may be one integer or an integer array. Duplicate pages are rejected.
 - `chapters`: array of chapter objects. Required by the `rename` action for chapter mapping.
 - `extra_text`: optional filename text such as `Omnibus Edition` or `PNG4`.
@@ -310,6 +365,8 @@ Fields:
 }
 ```
 
+The action works out a safe rename order itself: a right shift is renamed descending and a left shift ascending. The whole plan is validated before the first rename, an existing destination file is never replaced, and a failure partway is rolled back in reverse. `--reverse` keeps its meaning of numbering the pages bottom up, so a plan that cannot be done safely (for example a cycle over already numbered pages) leaves the folder untouched.
+
 ### `spreads`
 
 Joins image pairs/ranges listed in `volume.spreads`. Joined files stay in current directory. Original source images are moved to `backup/<current volume directory name>` after processing.
@@ -355,7 +412,7 @@ Input filenames must match nmanga's expected page/chapter naming pattern. Missin
 
 ### `denoise`
 
-Denoises every image in current directory with Waifu2x/TensorRT and writes PNG output. Current directory becomes `base_path/<volume.path>` afterward.
+Denoises every image in current directory with `nmanga ort infer` and writes PNG output. Current directory becomes `base_path/<volume.path>` afterward.
 
 Required field:
 
@@ -369,18 +426,20 @@ Fields:
 - `tile_overlap`: non-negative, default `0`; must be less than half `tile_size`.
 - `background`: `black` or `white`; default `black`.
 - `contrast_strectch`: apply contrast stretch after denoising; default `false`. Spelling is part of current schema.
-- `precompiled`: use precompiled TensorRT model; default `false`.
-- `rtx_ep`: use TRT-RTX execution provider; default `false`.
-- `data_type`: `fp32`, `fp16`, or `bf16`; default `null`. Required when `precompiled` is `false`.
+- `backend`: `auto`, `trt-rtx`, `trt`, `cuda`, `amdgpu`, `migraphx`, `openvino`, `coreml`, `mlx`, or `webgpu`; default `auto`, which picks the best backend the machine can run.
+- `data_type`: `fp32`, `fp16`, or `bf16`; default `fp16`.
+- `workspace_size`: optional TensorRT workspace limit in MiB, at least `1`; default `null`, which uses 75% of the GPU memory.
+- `enable_cuda_graph`: enable CUDA graph replay for the TRT-RTX engine; default `true`.
+- `strict_ep`: fail instead of falling back to another execution provider; default `false`.
 - `base_path`: output directory name; default `denoised`.
 
-Precompiled mode checks `onnxruntime`, `einops`, and `numpy`. Non-precompiled mode additionally needs TensorRT, PyTorch, and ONNX packages.
+The action checks that the `onnxruntime`, `einops`, and `numpy` packages are importable. A backend that needs a vendor runtime or plugin must be installed separately; see [ML processing](ml-processing) for the available extras.
 
 ```json
 {
     "kind": "denoise",
     "model": "models/denoiser.onnx",
-    "precompiled": true,
+    "backend": "auto",
     "device_id": 0,
     "base_path": "denoised"
 }
@@ -388,7 +447,7 @@ Precompiled mode checks `onnxruntime`, `einops`, and `numpy`. Non-precompiled mo
 
 ### `upscale`
 
-Upscales images with Waifu2x/TensorRT, writes PNG output, and moves current directory to `base_path/<volume.path>` afterward. Shared ML fields match `denoise`.
+Upscales images with `nmanga ort infer`, writes PNG output, and moves current directory to `base_path/<volume.path>` afterward. Shared ML fields match `denoise`.
 
 Fields in addition to the ML fields:
 
@@ -399,7 +458,7 @@ Fields in addition to the ML fields:
 {
     "kind": "upscale",
     "model": "models/upscaler.onnx",
-    "precompiled": true,
+    "backend": "auto",
     "rescale": {
         "target": {
             "mode": "height",
@@ -425,6 +484,9 @@ Other fields:
 
 - `base_path`: default `rescaled`.
 - `threads`: at least `1`; default CPU count.
+- `gray_kernel`: optional kernel for gray pages, when it should differ from `kernel`.
+- `param_a` / `param_b`: optional parameters for kernels that take them (for example Lanczos taps or bicubic `a`/`b`).
+- `gray_param_a` / `gray_param_b`: optional parameters for `gray_kernel`.
 
 ```json
 {
@@ -441,7 +503,7 @@ Other fields:
 
 ### `autolevel`
 
-Analyzes image histograms and automatically applies levels with Pillow. This orchestrator action is smarter than the standalone CLI action: grayscale conversion is forced for half-tone/black-and-white images, while tagged color images use keep-colorspace processing. Output goes to `base_path/<volume.path>` and current directory changes to it.
+Analyzes image histograms and automatically applies levels. The `v1`/`v2` algorithms use Pillow; `v3` runs the same decisions through VapourSynth (`nmanga autolevel3`) and is much faster on larger volumes. Grayscale conversion is forced for half-tone/black-and-white images, while color pages keep their color and are levelled on their own planes. Output goes to `base_path/<volume.path>` and current directory changes to it.
 
 Fields:
 
@@ -452,7 +514,9 @@ Fields:
 - `min_prominence_pct`: minimum peak prominence from `0` to `100`, or `null`; default `null`.
 - `skip_white`: skip white peaks during peak finding; default `true`.
 - `skip_color`: copy color pages without leveling; default `false`.
-- `legacy_mode`: use initial auto-level algorithm; default `false`.
+- `algorithm`: `v1`, `v2`, or `v3`; default `v2`. `v1` is the legacy peak detector, `v2` the newer detector, and `v3` the same decisions implemented in VapourSynth.
+- `cache_mb`: VapourSynth frame cache in MiB from `64` to `8192`; default `512`. Only used by `v3`.
+- `prefetch`: VapourSynth decoder lookahead from `0` and up, `0` disables it; default `16`. Only used by `v3`.
 - `dump_stats`: write leveling results to `<volume.path>.autolevel.json` in output directory; default `false`.
 - `threads`: at least `1`; default CPU count.
 
@@ -466,7 +530,7 @@ Fields:
 }
 ```
 
-Requires Python `numpy` and `scipy` packages.
+With `v1`/`v2` this requires the Python `numpy` and `scipy` packages. With `v3` it requires `vapoursynth` and the `xyz.n4o.nimages` and `xyz.n4o.imgseqs` plugins instead.
 
 ### `level`
 
@@ -494,22 +558,25 @@ Fields:
 
 ### `posterize`
 
-Reduces black-and-white images to a selected bit depth. Uses ImageMagick by default or Pillow when `pillow` is `true`. Writes PNG output to `base_path/<volume.path>` and updates current directory. Color images are copied unchanged.
+Reduces black-and-white images to a selected bit depth. `mode` selects the processor: Pillow (default), ImageMagick, or VapourSynth. Writes PNG output to `base_path/<volume.path>` and updates current directory. Color images are copied unchanged.
 
 Fields:
 
 - `base_path`: default `posterized`.
 - `bpc`: integer from `1` to `8`, or `"auto"`; default `4`.
 - `threshold`: auto-bit-depth threshold from `0` to `1`; default `0.01`.
-- `pillow`: use Pillow instead of ImageMagick; default `false`.
-- `ssimulacra2`: optional `{ "enabled": bool, "minimum": 0..100 }`; default `null`. The active SSIMULACRA2 check is used by the Pillow path.
+- `mode`: `pillow`, `magick`, or `vapoursynth`; default `pillow`.
+- `method`: `even` or `lloyd`; default `lloyd`. Lloyd-Max quantization generally distributes the shades better.
+- `cache_mb`: VapourSynth frame cache in MiB from `64` to `8192`; default `512`. Only used by the `vapoursynth` mode.
+- `prefetch`: VapourSynth decoder lookahead from `0` and up, `0` disables it; default `16`. Only used by the `vapoursynth` mode.
+- `ssimulacra2`: optional `{ "enabled": bool, "minimum": 0..100 }`; default `null`. When enabled, a posterized page scoring below the minimum is copied from the source instead. Used by the `pillow` and `vapoursynth` modes.
 - `threads`: at least `1`; default CPU count.
 
 ```json
 {
     "kind": "posterize",
     "bpc": "auto",
-    "pillow": true,
+    "mode": "pillow",
     "ssimulacra2": {
         "enabled": true,
         "minimum": 80
@@ -517,7 +584,7 @@ Fields:
 }
 ```
 
-ImageMagick `magick` is required when `pillow` is `false`.
+The `magick` mode requires the `magick` executable. The `vapoursynth` mode requires `vapoursynth` and the `xyz.n4o.nimages` and `xyz.n4o.imgseqs` plugins. When `ssimulacra2.enabled` is set, the check also requires `vapoursynth` and the `com.lumen.vship` plugin.
 
 ### `optimize`
 
@@ -602,7 +669,7 @@ Detects color pages and stores page numbers in the current worker context for la
 }
 ```
 
-If `volume.colors` is an integer list, that list is cached as the detected result. If `volume.colors` is `"auto"`, the configured `metafields.color_model` is used for ML-based detection. Put this action before actions that need the detected page list.
+If `volume.colors` is an integer list, that list is cached as the detected result. If `volume.colors` is `"auto"`, the configured `metafields.color_model` is used for ML-based detection. If `volume.colors` is `null`, the pages are all treated as unknown and detected on the fly. Put this action before actions that need the detected page list.
 
 ### `pack`
 

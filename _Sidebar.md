@@ -4,6 +4,7 @@
 - [Configuration](https://github.com/noaione/nao-manga-rls/wiki/configuration)
 - **Analyze**
   - [Analysis commands](https://github.com/noaione/nao-manga-rls/wiki/analysis)
+  - [Calculation commands](https://github.com/noaione/nao-manga-rls/wiki/calc)
   - [Lookup commands](https://github.com/noaione/nao-manga-rls/wiki/lookup)
 - **Automatic processing**
   - [Automatic processing commands](https://github.com/noaione/nao-manga-rls/wiki/auto-processing)

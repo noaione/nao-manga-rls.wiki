@@ -38,7 +38,8 @@ Configuration key | Default | Tool
 `exiftool_path` | `exiftool` | ExifTool
 `cjpegli_path` | `cjpegli` | JPEG XL cjpegli encoder
 `cjxl_path` | `cjxl` | JPEG XL cjxl encoder
-`w2x_trt_path` | `null` | `waifu2x-tensorrt`
+
+A `w2x_trt_path` entry from an older configuration is ignored; the Waifu2x-TensorRT commands were replaced by [`ort infer`](ml-processing), which takes its model on the command line.
 
 ### Experimental settings
 

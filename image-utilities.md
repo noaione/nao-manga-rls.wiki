@@ -6,9 +6,13 @@ The main choices are:
 
 - `forcegray` converts every image to grayscale PNG and, when run in place,
   moves originals into `backup`.
-- `posterize` reduces every image to one fixed bit depth; `autoposterize` in
-  [automatic processing](auto-processing) chooses the depth per image.
+- `posterize` reduces every image to one fixed bit depth; `posterize2` does
+  the same through VapourSynth and can instead pick the least degraded depth
+  per page; `autoposterize` in [automatic processing](auto-processing)
+  chooses the depth per image.
 - `rescale` changes dimensions and requires a resize kernel plus a target mode.
+  `rescale2` takes two kernels so color and gray pages can be resampled
+  differently.
 - `jpegify` and `jxlify` change image encoding to save space. They are not
   interchangeable quality controls: JPEG uses a quality percentage, while
   JPEG XL defaults to visual distance and also exposes encoder effort.
@@ -38,7 +42,9 @@ Executable Path
 
 Performance Options
   -t, --threads INTEGER RANGE x>0
-                          Number of processing threads (Default: 6)
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
 
 Arguments
   FOLDER_PATH  (Required)
@@ -52,9 +58,11 @@ Options
 Posterize images to a fixed bit depth with Pillow.
 
 `posterize` maps each image to the requested number of bits per channel and
-always writes PNG output. Lower values reduce file size and shade count but
-can introduce banding. `--use-ssimulacra2` asks VapourSynth to check the result
-and attempt a correction when its score falls below `--ssim-min`.
+always writes PNG output. `--method` selects the `even` mapping or `lloyd`
+(the default). Lower values reduce file size and shade count but can
+introduce banding. With `--use-ssimulacra2`, VapourSynth scores each
+posterized result and the source page is copied instead when the score falls
+below `--ssim-min` (default `80.0`).
 
 ```text
 Usage: nmanga posterize [OPTIONS] FOLDER_PATH
@@ -66,7 +74,9 @@ Output Options
 
 Performance Options
   -t, --threads INTEGER RANGE x>0
-                          Number of processing threads (Default: 6)
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
 
 Input Options
   -r, --recursive         Recurse into subdirectories when a folder is given
@@ -77,6 +87,8 @@ Arguments
 Options
   -b, --bits INTEGER RANGE 1<=x<=8
                           Target bit depth (1-8) (Default: 4)
+  -m, --method [even|lloyd]
+                          Posterization method (Default: lloyd)
   -ssim, --use-ssimulacra2
                           Try to detect and fix bad posterization using
                           VapourSynth
@@ -85,6 +97,78 @@ Options
                           good (Default: 80.0)
   -h, --help              Show this message and exit.
 ```
+
+### `posterize2`
+
+VapourSynth posterization with optional metric-guided bit-depth selection.
+
+`posterize2` always writes PNG output. `--bits` is the candidate set: one
+depth posterizes every page to it, while several depths (`2-5`, `2,3,4`, or
+a mix such as `1-2,4`) are scored and the least degraded passing depth is kept
+per page. When no candidate passes the thresholds the source page is copied
+unchanged, so a degraded page never reaches the output. A single depth with
+`--metrics` is the old single-depth gate; a single depth without metrics is a
+fixed-depth posterize.
+
+`--metrics` names the scorers (`ssimulacra2`, `butteraugli`, `cvvdp`) and
+`--metric-min` overrides their thresholds with `metric=value` pairs. A metric
+without a threshold is reported but does not decide. `--bits-policy` picks
+between `fewest` bits that pass and the first one in the `order` given;
+without it, a comma list keeps the order you typed and a range means fewest
+bits. `--chunk` sizes how many pages have their candidates scored and written
+together.
+
+```text
+Usage: nmanga posterize2 [OPTIONS] FOLDER_PATH
+
+  Force posterize images to a specific bit depth using VapourSynth (experimental)
+
+Output Options
+  -o, --output DIRECTORY  Output directory (Required)
+
+Performance Options
+  -p, --prefetch INTEGER RANGE x>=0
+                          How many VapourSynth frames to decode ahead of the one
+                          being processed, 0 disables it (Default: 16)
+  -t, --threads INTEGER RANGE x>0
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
+
+Input Options
+  -r, --recursive         Recurse into subdirectories when a folder is given
+
+Arguments
+  FOLDER_PATH  (Required)
+
+Options
+  -b, --bits TEXT         Bit depth (1-8), or several to choose between, e.g.
+                          2-5 or 2,3,4 (Default: 4)
+  -m, --method [even|lloyd]
+                          Posterization method (Default: lloyd)
+  --metrics TEXT          Comma separated metrics to score the candidates with,
+                          e.g. ssimulacra2,butteraugli
+  --metric-min TEXT       Per metric thresholds, e.g.
+                          ssimulacra2=80,butteraugli=1. A metric with no
+                          threshold is reported but never decides.
+  --bits-policy [fewest|order]
+                          How a passing candidate is picked: fewest bits that
+                          passes, or the first one in the order given
+  --chunk INTEGER RANGE 1<=x<=512
+                          Pages whose candidates are scored and written
+                          together, sized against the frame cache (Default: 16)
+  --cache INTEGER RANGE 64<=x<=8192
+                          VapourSynth frame cache in MiB (Default: 512)
+  --gpu                   Run the posterize passes on the GPU; needs
+                          vapoursynth-nimages 0.2.1 or newer and a Vulkan 1.4
+                          device, and fails loudly instead of falling back
+  -h, --help              Show this message and exit.
+```
+
+`--gpu` needs `vapoursynth-nimages` 0.2.1 or newer and a Vulkan 1.4 device; the
+plugin refuses at node creation rather than silently using the host. The
+`xyz.n4o.nimages` and `xyz.n4o.imgseqs` plugins are required, and scoring with
+`--metrics` additionally needs `com.lumen.vship`.
 
 ### `rescale`
 
@@ -110,7 +194,9 @@ Input Options
 
 Performance Options
   -th, --threads INTEGER RANGE x>0
-                          Number of processing threads (Default: 6)
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
 
 Arguments
   FOLDER_PATH  (Required)
@@ -138,6 +224,62 @@ Options
 
 Use the required `--kernel` plus a factor or target dimensions as appropriate for the selected mode.
 
+### `rescale2`
+
+Resize colour and gray pages with separate kernels.
+
+`rescale2` uses the same factor/width/height/mode options as
+[`rescale`](#rescale), but requires both `--color-kernel` and `--gray-kernel`.
+Pages are classified as gray or colour before resizing and use the matching
+kernel; each kernel also has its own optional `param-a`/`param-b` pair. Like
+`rescale`, it writes PNG and skips existing output unless `--force` is given.
+
+```text
+Usage: nmanga rescale2 [OPTIONS] FOLDER_PATH
+
+  Rescale images using separate kernels for color and gray pages.
+
+Output Options
+  -o, --output DIRECTORY  Output directory (Required)
+
+Input Options
+  -r, --recursive         Recurse into subdirectories when a folder is given
+  -f, --force             Force overwrite or move existing files
+
+Performance Options
+  -th, --threads INTEGER RANGE x>0
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
+
+Arguments
+  FOLDER_PATH  (Required)
+
+Options
+  -ck, --color-kernel [Nearest|Box|Bicubic|Bilinear|CatmullRom|Mitchell|Gaussian|Lanczos|LanczosSharp|Hamming|Hanning|Hermite|Blackman|Quadratic|Jinc|Sinc|SincFast|Kaiser|Welsh|Parzen|Bohman|Bartlett|Lagrange|Robidoux|RobidouxSharp|Cosine|Spline]
+                          Resampling kernel for colour pages (Required)
+  -gk, --gray-kernel [Nearest|Box|Bicubic|Bilinear|CatmullRom|Mitchell|Gaussian|Lanczos|LanczosSharp|Hamming|Hanning|Hermite|Blackman|Quadratic|Jinc|Sinc|SincFast|Kaiser|Welsh|Parzen|Bohman|Bartlett|Lagrange|Robidoux|RobidouxSharp|Cosine|Spline]
+                          Resampling kernel for gray pages (Required)
+  -fr, --factor INT_OR_FLOAT
+                          Scaling factor, such as `2` for 2x upscaling
+  -w, --width INTEGER RANGE x>0
+                          Target width
+  -ht, --height INTEGER RANGE x>0
+                          Target height
+  -m, --mode [Exact|Height|Width|Fit|Multiply]
+                          Resizing mode when width and height are specified
+                          (Default: fit)
+  -ca, --color-param-a INT_OR_FLOAT
+                          Additional parameter A for the colour-page kernel
+  -cb, --color-param-b INT_OR_FLOAT
+                          Additional parameter B for the colour-page kernel
+  -ga, --gray-param-a INT_OR_FLOAT
+                          Additional parameter A for the gray-page kernel
+  -gb, --gray-param-b INT_OR_FLOAT
+                          Additional parameter B for the gray-page kernel
+  -h, --help              Show this message and exit.
+```
+
 ### `jpegify`
 
 Convert images to JPEG with cjpegli.
@@ -160,7 +302,9 @@ Executable Path
 
 Performance Options
   -t, --threads INTEGER RANGE x>0
-                          Number of processing threads (Default: 6)
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
 
 Input Options
   -r, --recursive         Recurse into subdirectories when a folder is given
@@ -197,7 +341,9 @@ Executable Path
 
 Performance Options
   -t, --threads INTEGER RANGE x>0
-                          Number of processing threads (Default: 6)
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
 
 Input Options
   -r, --recursive         Recurse into subdirectories when a folder is given

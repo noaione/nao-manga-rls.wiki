@@ -162,9 +162,9 @@ pages, and removed pages.
 The OPF fields `dc:identifier`, `dc:date`, and
 `meta[property="dcterms:modified"]` are ignored by default because they are
 normally regenerated for each build. Use `--strict-metadata` when those fields
-must be compared too. The command exits with status `0` when no differences
-are found and status `1` when at least one difference exists, which makes it
-useful in build or release checks.
+must be compared too. The command reports whether any differences were found.
+It exits with status `0` even when differences exist, so a build or release
+check must read the printed result instead of the exit status.
 
 ```text
 Usage: nmanga epub diff [OPTIONS] OLD_EPUB NEW_EPUB
@@ -234,30 +234,23 @@ Arguments
   #  PATH_OR_ARCHIVE  FOLDER_PATH  (Required)
 
 Options
-  #  --default-w              INTEGER RANGE [x>0]      The default width of the
-                                                       image (Required)
-  #  --default-h              INTEGER RANGE [x>0]      The default height of
-                                                       the image (Required)
-     -ul,--upper-limit        INTEGER RANGE 1<=x<=255  The upper limit for
-                                                       finding local peaks in
-                                                       the histogram (Default:
-                                                       60)
-     -pmp,--peak-min-pct      FLOAT RANGE              The minimum percentage
-                              0.0<=x<=100.0            of pixels for a peak to
-                                                       be considered valid
-                                                       (Default: 0.25)
-     -ppm,--peak-prominence-  FLOAT RANGE              Minimum prominence
-     pct                      0.0<=x<=100.0            relative to nearby
-                                                       shades to be considered
-                                                       a peak.
-     -po,--peak-offset        INTEGER RANGE            The offset to add to the
-                              -100<=x<=100             detected black level
-                                                       percentage (Default: 0)
-     --legacy                                          Use legacy autolevel
-                                                       analysis
-     --no-autolevel                                    Skip autolevel analysis
-  -h,--help                                         Show this message and
-                                                        exit.
+  --default-w INTEGER RANGE x>0        The default width of the image (Required)
+  --default-h INTEGER RANGE x>0        The default height of the image (Required)
+  -ul, --upper-limit INTEGER RANGE 1<=x<=255
+                                       Upper limit for finding local peaks
+                                       (Default: 60)
+  -pmp, --peak-min-pct FLOAT RANGE 0.0<=x<=100.0
+                                       Minimum percentage of pixels for a
+                                       valid peak (Default: 0.25)
+  -ppm, --peak-prominence-pct FLOAT RANGE 0.0<=x<=100.0
+                                       Minimum prominence relative to nearby
+                                       shades for a peak.
+  -po, --peak-offset INTEGER RANGE -100<=x<=100
+                                       Offset added to the detected black
+                                       level percentage (Default: 0)
+  --legacy                             Use legacy autolevel analysis
+  --no-autolevel                       Skip autolevel analysis
+  -h, --help                           Show this message and exit.
 ```
 
 Example:

@@ -9,9 +9,8 @@ processing:
   recurse through multiple archives.
 - `nongray` checks the image mode. Anything not in Pillow's `L` or `LA` modes
   is treated as non-grayscale and copied or moved to the output directory.
-- `colorama` analyzes actual image content to find color pages. It can use the
-  built-in detector or a supplied color model and may convert lossless images
-  that are visually non-color but stored in a non-grayscale mode.
+- `colorama` classifies image content with an OGSOV/OGSOX model and splits the
+  detected color pages into a separate folder. A color model is required.
 - `broken-images` verifies that Pillow can open and fully load each image. It
   only reports failures and does not delete them.
 
@@ -35,10 +34,10 @@ Commands
 Groups images by width and height, then prints the number of images in each
 group. With global verbose logging enabled, it also prints the filenames in
 each group. It is useful for finding inconsistent page dimensions before
-rescaling or packing.
+rescaling or packing. The argument is an archive file or a folder.
 
 ```text
-Usage: nmanga lookup imagesize [OPTIONS] PATH_OR_ARCHIVE_FILE
+Usage: nmanga lookup imagesize [OPTIONS] PATH_OR_ARCHIVE
 
   Lookup image sizes inside a manga archive or folder
 
@@ -46,7 +45,7 @@ Input Options
   -r, --recursive  Recursively lookup in subdirectories (only when a folder is given)
 
 Arguments
-  PATH_OR_ARCHIVE_FILE  (Required)
+  PATH_OR_ARCHIVE  PATH  (Required)
 
 Options
   -h, --help  Show this message and exit.
@@ -76,7 +75,9 @@ Input Options
 
 Performance Options
   -t, --threads INTEGER RANGE x>0
-                    Number of processing threads (Default: 6)
+                    How many pages to process at once: worker threads for the
+                    Pillow paths, open PNG write requests for the VapourSynth
+                    ones (Default: half the CPU thread count)
 
 Arguments
   FOLDER_PATH  (Required)
@@ -87,14 +88,28 @@ Options
 
 ### `lookup colorama`
 
-Find color images and move them into a separate output folder.
+Find color images inside a folder and split them into a separate output
+folder. The argument must be a folder; this command does not accept an archive.
 
-Without `--color-model`, the command uses nmanga's built-in color heuristic.
-With `--color-model`, it uses the supplied OGSOV model; `--fast` changes feature
-calculation to use more memory with similar accuracy. Detected color pages are
-copied by default or moved with `--force`. Lossless files that are detected as
-non-color but are not stored as grayscale may be converted to grayscale in
-place.
+A color model is always required. `--color-model` points at the OGSOV/OGSOX
+weights or lookup file, and `--method` selects the implementation: `ogsov` and
+`ogsox` run the Python detector, while `vs-ogsov` and `vs-ogsox` run the same
+models through VapourSynth. The `ogsox` method additionally requires
+`--classifier-model`.
+
+Pass `--method` explicitly: the command's built-in default is not one of
+the accepted choices, so omitting the option fails validation instead of
+picking a method.
+
+`--opt-fast` switches the Python detector to its faster feature computation and
+only works with `ogsov` and `ogsox`. `--gpu` moves the VapourSynth methods to
+the GPU and is only valid with the `vs-*` methods; `--threads` is likewise used
+only by those methods, as the decode prefetch. `--force-gray` converts a page
+that is detected as non-color but is still stored in a color mode; only lossless
+PNG, BMP, and TIFF files are converted in place.
+
+Detected color pages are copied to the output by default, or moved with
+`--force`. Recursive mode creates a matching output subdirectory per folder.
 
 ```text
 Usage: nmanga lookup colorama [OPTIONS] FOLDER_PATH
@@ -105,16 +120,33 @@ Output Options
   -o, --output DIRECTORY  Output directory (Required)
 
 Input Options
-  -r, --recursive  Recursively lookup in subdirectories (only when a folder is given)
-  -f, --force      Force overwrite or move existing files
+  -r, --recursive         Recurse into subdirectories when a folder is given
+  -f, --force             Force overwrite or move existing files
+
+Performance Options
+  -t, --threads INTEGER RANGE x>0
+                          How many pages to process at once: worker threads for
+                          the Pillow paths, open PNG write requests for the
+                          VapourSynth ones (Default: half the CPU thread count)
 
 Arguments
   FOLDER_PATH  (Required)
 
 Options
-  -cm, --color-model FILE  Path to color model file for lookup
-  --fast                   Use faster image-feature computation; uses more memory
-  -h, --help               Show this message and exit.
+  -clm, --color-model FILE
+                          Path to the color model file for lookup (Required)
+  -csm, --classifier-model FILE
+                          Path to the classifier model file for lookup; only
+                          used in ogsox mode
+  -m, --method [ogsov|ogsox|vs-ogsov|vs-ogsox]
+                          The method to use for lookup; vs-* uses VapourSynth
+  --gpu                   Use GPU for VapourSynth processing; only works with
+                          vs-* methods
+  -fm, --opt-fast         Use the fast method for Python processing; only works
+                          with ogsov and ogsox methods
+  -gr, --force-gray       Force convert all images to grayscale for image that
+                          is detected as non-color and is not gray yet
+  -h, --help              Show this message and exit.
 ```
 
 ### `lookup broken-images`
@@ -136,7 +168,9 @@ Input Options
 
 Performance Options
   -t, --threads INTEGER RANGE x>0
-                    Number of processing threads (Default: 6)
+                    How many pages to process at once: worker threads for the
+                    Pillow paths, open PNG write requests for the VapourSynth
+                    ones (Default: half the CPU thread count)
 
 Arguments
   FOLDER_PATH  (Required)

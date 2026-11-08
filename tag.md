@@ -41,8 +41,10 @@ Executable Path
 
 Performance Options
   -th, --threads INTEGER RANGE x>0
-                                The number of threads to use for processing
-                                (Default: 6)
+                                How many pages to process at once: worker
+                                threads for the Pillow paths, open PNG write
+                                requests for the VapourSynth ones
+                                (Default: half the CPU thread count)
 
 Arguments
   PATH_OR_ARCHIVE  FOLDER_PATH  (Required)
@@ -65,7 +67,7 @@ Options:
 - `--extra-meta`: metadata added to archive filename before publication type.
 - `--bracket-type`: bracket used around ripper name.
 - `--exiftool-exec`: path to exiftool executable.
-- `--threads`: processing thread count; default `6`.
+- `--threads`: number of pages processed at once; default is half the CPU thread count.
 
 Command finds valid images and applies EXIF metadata.
 

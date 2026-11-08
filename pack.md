@@ -51,12 +51,12 @@ Options
 Options:
 
 - `--title`: series title.
-- `--year`: series year, used for EXIF tagging.
+- `--year`: series year used in the archive filename.
 - `--volume`: volume number; supports omnibus ranges such as `1-2`.
 - `--chapter`: chapter number.
 - `--publication-type`: `digital`, `magazine`, `scan`, `web`, `digital-raw`, `magazine-raw`, `mix`, or `none`.
 - `--credit`: ripper or group name.
-- `--email`: email used for EXIF tagging and archive comment.
+- `--email`: email stored as the archive comment.
 - `--revision`: release revision number.
 - `--extra-meta`: metadata added to archive filename before publication type.
 - `--bracket-type`: bracket used around ripper name.
@@ -65,7 +65,8 @@ Options:
 
 The command packs images from folder and adds email to archive comment. `FOLDER_PATH` is required.
 
-Provide `--volume` or `--chapter` to change packed filename format:
+At least one of `--volume` or `--chapter` is required; the command errors when
+neither is given. They change the packed filename format:
 
 - `--volume`: `Manga Title vXX (20xx) (Digital) (XXX)`
 - `--chapter`: `Manga Title XXX (20xx) (Digital) (XXX)`

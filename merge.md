@@ -4,11 +4,11 @@
 order given and writes a new CBZ. It keeps each entry's basename, so duplicate
 filenames can collide; rename inputs first when their page names overlap.
 
-If `--output` is omitted, the generated CBZ replaces the first input archive.
-If it is supplied, only its stem is used and the result is written as a `.cbz`
-beside the first input. The command deletes every input archive after it has
-read it, including the first archive when no output path was supplied. Keep a
-backup when the source files must remain available.
+If `--output` is omitted, the generated CBZ is renamed to the first input's
+name, so it takes that archive's place. If `--output` is supplied, only its
+stem is used and the result is written as a `.cbz` beside the first input.
+All input archives are deleted after being read, whether or not an output
+path is given, so keep a backup when the source files must remain available.
 
 ```text
 Usage: nmanga merge [OPTIONS] ARCHIVE_FILES

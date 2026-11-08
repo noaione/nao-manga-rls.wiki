@@ -21,15 +21,18 @@ Options
   -h, --help         Show this message and exit.
 ```
 
-`--aggressive` uses `-jpgtype=1` for JPEG files.
+`--aggressive` trades quality for a smaller file: it selects `-jpgtype=1`
+on alpha builds, and near-lossless `-q=97` for JPG or `-webp` mode for WEBP on
+stable builds.
 
 `--pingo-exec` sets the path to the pingo executable.
 
-Command detects relevant images and applies opinionated optimization:
+The command detects relevant images and applies opinionated optimization. The
+flags depend on whether pingo reports itself as an alpha build:
 
-- JPG: `-s0 -strip`, plus `-jpgtype=1` with `--aggressive`.
-- PNG: `-sb -strip`.
-- WEBP: `-s9 -strip`.
+- Alpha pingo: `-strip`, with `-s0` for JPG, `-sb` for PNG, and `-s9` for WEBP.
+- Stable pingo: `-notime -lossless -s4`; `--aggressive` replaces `-lossless`
+  with `-q=97` for JPG or with `-webp` for WEBP.
 
 Run this before tagging images. Keep a backup if preserving existing metadata
 or exact binary files matters.

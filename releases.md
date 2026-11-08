@@ -51,8 +51,10 @@ Executable Path
 
 Performance Options
   -th, --threads INTEGER RANGE x>0
-                                The number of threads to use for processing
-                                (Default: 6)
+                                How many pages to process at once: worker
+                                threads for the Pillow paths, open PNG write
+                                requests for the VapourSynth ones
+                                (Default: half the CPU thread count)
 
 Arguments
   PATH_OR_ARCHIVE  FOLDER_PATH  (Required)
@@ -84,7 +86,7 @@ Options:
 - `--bracket-type`: bracket used around ripper name.
 - `--exiftool-exec`: path to exiftool executable.
 - `--pingo-exec`: path to pingo executable.
-- `--threads`: processing thread count; default `6`.
+- `--threads`: number of pages processed at once; default is half the CPU thread count.
 
 The command renames files in the input directory. With the default
 `--tag`, it also writes EXIF metadata when ExifTool is available. Add

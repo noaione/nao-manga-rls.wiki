@@ -1,177 +1,179 @@
 ## Machine-learning processing commands
 
-The ML commands provide three processing paths:
+The ML work is split into two command groups:
 
-- `denoise` is the older Waifu2x-based workflow. It uses the configured
-  Waifu2x-TensorRT system and its fixed denoise-level model family.
-- `denoise-trt` uses a more fixed TensorRT workflow. The model is expected to
-  be pre-compiled for TensorRT, so there is little room to change model or
-  inference behavior from the command line.
-- `upscale-trt` is the preferred TensorRT workflow for new model-based
-  processing. It accepts an ONNX model, builds the TensorRT runtime
-  automatically, and caches the compiled result for later runs.
+- `ort` runs ONNX models through ONNX Runtime. `ort infer` denoises with a `1x` model and upscales with a `x2` or `x4` model, while `ort backends` reports what this machine can actually run.
+- `torch` runs a checkpoint directly on PyTorch, without ONNX Runtime, and exports a PyTorch or safetensors model to ONNX for the `ort` path.
 
-Despite its name, `upscale-trt` also supports denoising: use a model with a
-`1x` scale factor. In that case it improves the image without changing its
-dimensions.
+Both groups are experimental and need the `denoiser` extra. `ort` also needs a runtime extra: `denoiser-ort` for the stock ONNX Runtime (CoreML on macOS, CPU everywhere else), `denoiser-nvidia` for CUDA, TensorRT and TensorRT RTX, `denoiser-intel` for OpenVINO, `denoiser-wgpu` for WebGPU, or `denoiser-mlx` for Apple MLX. `denoiser-nvidia` replaces the stock runtime, so it cannot be combined with `denoiser-ort` or `denoiser-mlx`; `denoiser-intel` can sit on top of either. `torch` needs only `denoiser`. There is no AMD extra yet: `amdgpu` is a reserved backend name, and no extra ships MIGraphX.
 
-Use `identify-quality` before `denoise` when selecting denoise strength from a
-JPEG-heavy source. Use `to-onnx` when a Torch or safetensors model must be
-converted before it can be used by the experimental TensorRT commands. Batch
-size, tile size, and tile overlap trade GPU memory against throughput and
-seam quality; reduce them when the model does not fit in VRAM.
+`ort infer` exposes batch size, tile size and tile overlap to trade VRAM against throughput and seam quality. `torch infer` runs FP32 at batch 1 and uses its own tiling. Reduce the tile size first when a model does not fit in VRAM.
 
-### `denoise`
+## `ort` command group
 
-Denoise images with Waifu2x-TensorRT.
-
-`denoise` is the older Waifu2x-based wrapper. It requires an explicit denoise
-level from `0` to `3`, writes processed images to a separate directory, and
-uses the executable configured by `w2x_trt_path` unless `--w2x-trt-exec`
-overrides it. `--tta` can improve results but increases processing time.
-Larger batches and tiles can improve throughput, but consume more VRAM.
-
-Use this command when existing Waifu2x settings or denoise levels are part of
-the workflow. For a new ONNX model, prefer `upscale-trt` instead.
+Run ONNX models with ONNX Runtime on the backend of your choice.
 
 ```text
-Usage: nmanga denoise [OPTIONS] FOLDER_PATH
+Usage: nmanga ort [OPTIONS] COMMAND [ARGS]...
 
-  Denoise all images in a directory using Waifu2x-TensorRT
+  (Experimental) Run ONNX models with ONNX Runtime, on the backend of your choice
 
-Output Options
-  -o, --output DIRECTORY  Output directory (Required)
+Commands
+  backends  Show which inference backends this machine can actually run.
+  infer     (Experimental) Denoise or upscale images by running an ONNX model over them.
 
-Executable Path
-  -w2exe, --w2x-trt-exec TEXT  Path to waifu2x-tensorrt executable
-
-Arguments
-  FOLDER_PATH  (Required)
-
-Options
-  -dn, --denoise-level INTEGER RANGE 0<=x<=3
-                              Denoise level based on waifu2x-tensorrt levels
-                              (Required)
-  -b, --batch-size INTEGER RANGE x>0
-                              Batch size; higher values use more VRAM
-                              (Default: 32)
-  -t, --tile-size [64|128|256|400|640]
-                              Tile size; higher values use more VRAM
-                              (Default: 256)
-  -p, --precision [fp16|tf32]
-                              Inference precision; `tf32` requires a more
-                              powerful GPU (Default: fp16)
-  -tta, --tta                 Use TTA for better quality, but slower processing
-  -h, --help                  Show this message and exit.
+Supported backends:
+- auto — pick the best backend this machine offers, in this order: trt, cuda, migraphx, openvino, mlx, coreml, webgpu
+- trt-rtx — NVIDIA TensorRT RTX (keeps the precision the model declares, compiles an engine on first use)
+- trt — NVIDIA TensorRT (builds and caches one engine per optimization profile)
+- cuda — NVIDIA CUDA
+- amdgpu — native AMD provider, not implemented yet (use migraphx for AMD GPUs today)
+- migraphx — AMD MIGraphX (ROCm)
+- openvino — Intel OpenVINO (CPU, GPU or NPU)
+- coreml — Apple CoreML
+- mlx — Apple MLX
+- webgpu — WebGPU
 ```
 
-### `denoise-trt`
+### `nmanga ort backends`
 
-Experimental TensorRT/ONNX Runtime denoising with a supplied ONNX model.
+Show which inference backends this machine can actually run.
 
-`denoise-trt` is a more fixed TensorRT path. Its model is prepared ahead of
-time, leaving limited control over model and inference behavior. It is useful
-when a known pre-compiled TensorRT model must be run exactly as provided, but
-it is less flexible than `upscale-trt` for trying different ONNX models or
-runtime settings.
-
-It supports recursive folder processing, GPU selection, overlapping tiles,
-optional contrast stretching, and black or white padding. Contrast stretching
-can improve weak input data but can also make some results worse, so compare
-representative pages before processing a full release.
+The command prints the installed ONNX Runtime version, then one row per backend with its availability and the raw provider behind it, and finishes with the backend `auto` would pick. `--raw` also lists the raw ONNX Runtime provider names and plugin device names, which is useful when a backend is missing.
 
 ```text
-Usage: nmanga denoise-trt [OPTIONS] FOLDER_PATH
+Usage: nmanga ort backends [OPTIONS]
 
-  (Experimental) Denoise all images using TensorRT/ONNX Runtime
+  Show which inference backends this machine can actually run.
+
+Options
+  --raw       Also list the raw ONNX Runtime provider and plugin device names
+  -h, --help  Show this message and exit.
+```
+
+### `nmanga ort infer`
+
+Denoise or upscale images by running an ONNX model over them. The input must be a folder; archives are not accepted. A `1x` model denoises while keeping the page dimensions, and a `x2` or `x4` model upscales.
+
+Output is always PNG named after the source stem, so `page-001.jpg` becomes `page-001.png` in the output directory. `--recursive` keeps the relative subdirectory layout, so two nested folders with the same leaf name cannot overwrite each other.
+
+With a TensorRT backend, the engine is built and cached for the model and its settings on first use; the first run can take 20-25 minutes, and later runs reuse the cache when the model and settings match.
+
+```text
+Usage: nmanga ort infer [OPTIONS] FOLDER_PATH
+
+  (Experimental) Denoise or upscale images by running an ONNX model over them.
 
 Output Options
-  -o, --output DIRECTORY  Output directory (Required)
+  -o, --output DIRECTORY  The output directory/file to save the results (Required)
 
 Input Options
-  -r, --recursive         Recurse into subdirectories when a folder is given
+  -r, --recursive  Recursively lookup in subdirectories (only when a folder is given)
 
 Arguments
   FOLDER_PATH  (Required)
 
 Options
-  -m, --model FILE        ONNX model file for denoising (Required)
-  -d, --device INTEGER RANGE x>=0
-                          GPU device ID (Default: 0)
-  -b, --batch-size INTEGER RANGE x>0
-                          Batch size; higher values use more VRAM (Default: 64)
-  -t, --tile-size INTEGER RANGE x>0
-                          Tile size; higher values use more VRAM (Default: 128)
+  -m, --model FILE                    The ONNX model file to run, a x1 model denoises and a
+                                      x2/x4 model upscales (Required)
+  -d, --device INTEGER RANGE x>=0     The GPU device ID to use for processing (Default: 0)
+  -be, --backend [auto|trt-rtx|trt|cuda|amdgpu|migraphx|openvino|coreml|mlx|webgpu]
+                                      The inference backend to use, naming one makes it
+                                      mandatory (see `nmanga ort --help`) (Default: auto)
+  -b, --batch-size INTEGER RANGE x>0  The batch size to use for processing images, higher
+                                      values use more VRAM (Default: 64)
+  -t, --tile-size INTEGER RANGE x>0   The tile size to use for processing images, higher
+                                      values use more VRAM (Default: 128)
   -to, --tile-overlap INTEGER RANGE x>=0
-                          Tile overlap (Default: 0)
-  -cs, --contrast-stretch Apply contrast stretching during preprocessing; may
-                          make some results worse
-  -bg, --background [black|white]
-                          Padding background color (Default: black)
-  -h, --help              Show this message and exit.
+                                      The tile overlap to use for processing images (Default: 0)
+  -cs, --contrast-stretch             Apply contrast stretching in pre-processing; can make
+                                      some results worse
+  -bg, --background [black|white]     The background color to use for padding (Default: black)
+  -qs, --quant-size [fp16|fp32|bf16]  The precision to build the engine for (Default: fp16)
+  -ws, --workspace-size INTEGER RANGE x>0
+                                      The TensorRT workspace limit in MiB, defaults to 75% of
+                                      the total GPU memory
+  -cg, --cuda-graph / --no-cuda-graph Enable CUDA graph replay for the TensorRT RTX engine
+                                      (Default: enabled)
+  -sep, --strict-ep                   Fail when `auto` cannot use the backend it picked,
+                                      instead of running on whatever loaded
+  --no-cpu                            Disable CPU fallback for execution provider
+  -h, --help                          Show this message and exit.
 ```
 
-### `upscale-trt`
+- The tile overlap must be non-negative and less than half the tile size.
+- Naming a backend with `--backend` makes it mandatory instead of letting `auto` pick the first available one.
+- `auto` never picks `trt-rtx`; request it by name, since it compiles an engine on first use.
+- `--workspace-size` only affects the TensorRT builders. `--cuda-graph` only affects the TensorRT RTX engine.
+- `--strict-ep` fails instead of silently running on another execution provider when `auto` cannot use the backend it picked; `--no-cpu` removes the CPU fallback entirely.
+- The [orchestra](orchestra) `denoise` and `upscale` actions run this command with the same runtime settings.
 
-Experimental TensorRT image upscaling with an ONNX model.
+## `torch` command group
 
-`upscale-trt` is the preferred TensorRT path for flexible model processing. It
-accepts an ONNX model, automatically builds the required TensorRT runtime, and
-caches compiled engines using the model and runtime settings. The first run
-can take much longer while TensorRT compiles; later runs reuse the cache when
-those inputs and settings match.
-
-It shares tiling and preprocessing controls with `denoise-trt`.
-`--quant-size` selects the inference data type and `--with-nvrtx` enables the
-RTX-specific inference path. A model with a scale factor above `1x` changes
-resolution. A `1x` model performs denoising while preserving source
-dimensions, so the command name does not limit it to upscaling.
+Run Machine Learning models directly with PyTorch, or export them to ONNX.
 
 ```text
-Usage: nmanga upscale-trt [OPTIONS] FOLDER_PATH
+Usage: nmanga torch [OPTIONS] COMMAND [ARGS]...
 
-  (Experimental) Upscale images using TensorRT models.
+  (Experimental) Run Machine Learning models directly with PyTorch, or export them to ONNX
+
+Commands
+  infer    (Experimental) Upscale images with a PyTorch checkpoint model, without ONNX Runtime.
+  to-onnx  Export torch model or safetensors model to ONNX format
+```
+
+### `nmanga torch infer`
+
+Upscale images with a PyTorch checkpoint model, without ONNX Runtime. The checkpoint is loaded by resselt, which detects the architecture, so the stored dtypes come from the tensors rather than the filename. A `.safetensors` or `.pth` checkpoint is accepted. Inference is FP32 at batch 1, with no autocast.
+
+`--preset fast` applies the adapted lean FDAT rewrites to an independent copy of the model; `--preset original` runs the untouched model as loaded by resselt. Tiling is the validated JaNai one, not the ONNX tiler: `--tile-overlap` is the total overlap between two neighbouring tiles, the stride is the tile size minus the overlap, and partial edge tiles are replicate-padded. A `--tile-size 256 --tile-overlap 32` run therefore uses a 224px stride, which is not the same page as the ONNX tiler's 192px stride.
+
+`--compile` wraps the prepared model with `torch.compile`. It is validated only for the CUDA `fast` recipe and is refused with another preset or a non-CUDA device. Before processing starts, the command prints the detected architecture, scale factor, stored checkpoint dtypes, runtime dtype, device, recipe, memory layout and tiling. Output is PNG named after the source stem.
+
+```text
+Usage: nmanga torch infer [OPTIONS] FOLDER_PATH
+
+  (Experimental) Upscale images with a PyTorch checkpoint model, without ONNX Runtime.
 
 Output Options
-  -o, --output DIRECTORY  Output directory (Required)
+  -o, --output DIRECTORY  The output directory/file to save the results (Required)
 
 Input Options
-  -r, --recursive         Recurse into subdirectories when a folder is given
+  -r, --recursive  Recursively lookup in subdirectories (only when a folder is given)
 
 Arguments
   FOLDER_PATH  (Required)
 
 Options
-  -m, --model FILE        ONNX model file (Required)
-  -d, --device INTEGER RANGE x>=0
-                          GPU device ID (Default: 0)
-  -b, --batch-size INTEGER RANGE x>0
-                          Batch size; higher values use more VRAM (Default: 64)
-  -t, --tile-size INTEGER RANGE x>0
-                          Tile size; higher values use more VRAM (Default: 128)
+  -m, --model FILE                   The safetensors checkpoint to run with PyTorch; `.pth`
+                                     checkpoints are accepted too (Required)
+  -d, --device [auto|cpu|cuda:N]     The device to run the model on: auto picks CUDA when it
+                                     is available (Default: auto)
+  --preset [fast|original]           The inference recipe: `fast` applies the adapted lean
+                                     rewrites, `original` runs the untouched model as loaded
+                                     by resselt (Default: fast)
+  -c, --compile / --no-compile       Wrap the prepared model with torch.compile (CUDA `fast`
+                                     recipe only) (Default: no-compile)
+  -t, --tile-size INTEGER RANGE x>0  The fixed tile size used for inference, a different size
+                                     needs its own validation (Default: 256)
   -to, --tile-overlap INTEGER RANGE x>=0
-                          Tile overlap (Default: 0)
-  -cs, --contrast-stretch Apply contrast stretching during preprocessing; may
-                          make some results worse
-  -bg, --background [black|white]
-                          Padding background color (Default: black)
-  -qs, --quant-size [fp16|fp32|bf16]
-                          Inference quantization size (Default: fp16)
-  -rtx, --with-nvrtx      Use RTX for inference
-  -h, --help              Show this message and exit.
+                                     Total overlap between two neighbouring tiles (stride is
+                                     tile-size minus this), must be below the tile size (Default: 32)
+  -h, --help                         Show this message and exit.
 ```
 
-### `to-onnx`
+- The tile overlap must be smaller than the tile size.
+- On an out-of-memory error, lower `--tile-size` or drop `--compile`; the command reports the resolved settings with the failure.
+- The `denoiser` extra brings the Triton dependency that `torch.compile` needs on Windows and Linux.
 
-Export a Torch or safetensors model to ONNX.
+### `nmanga torch to-onnx`
 
-`to-onnx` converts a model file for use by ONNX Runtime or TensorRT. It does
-not process images. `--opset` selects the ONNX operator-set version, while
-`--quant-size` controls the exported data type. `--dynamo` enables Torch
-Dynamo-based optimization before export when the model supports it.
+Export a Torch or safetensors model to ONNX format. It does not process images. The input can be a `.pt`, `.pth` or `.safetensors` model file, or a folder containing them.
+
+Each model is exported next to its source as `<name>_<quant-size>_op<opset>.onnx`, with `_dynamo` appended when `--dynamo` is used. An existing output file is skipped instead of overwritten.
 
 ```text
-Usage: nmanga to-onnx [OPTIONS] PATH_OR_ARCHIVE_FILE
+Usage: nmanga torch to-onnx [OPTIONS] PATH_OR_ARCHIVE_FILE
 
   Export torch model or safetensors model to ONNX format
 
@@ -179,9 +181,11 @@ Arguments
   PATH_OR_ARCHIVE_FILE  (Required)
 
 Options
-  -qs, --quant-size [fp32|fp16|bf16]
-  --dynamo                Use Torch Dynamo to optimize model before export
-  -op, --opset INTEGER RANGE x>0
-                          ONNX opset version (Default: 20)
-  -h, --help              Show this message and exit.
+  -qs, --quant-size [fp32|fp16|bf16]  The Torch dtype to load and export the model in
+                                      (Default: fp32)
+  --dynamo                            Use torch dynamo to optimize the model before exporting
+                                      to ONNX
+  -op, --opset INTEGER RANGE x>0      The ONNX opset version to use for exporting the model
+                                      (Default: 20)
+  -h, --help                          Show this message and exit.
 ```

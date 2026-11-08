@@ -67,8 +67,10 @@ Split one joined spread into two images.
 Usage: nmanga spreads split [OPTIONS] FOLDER_PATH
 
 Performance Options
-  -t, --threads INTEGER RANGE x>0  The number of threads to use for processing
-                                  (Default: 6)
+  -t, --threads INTEGER RANGE x>0  How many pages to process at once: worker
+                                  threads for the Pillow paths, open PNG write
+                                  requests for the VapourSynth ones
+                                  (Default: half the CPU thread count)
 
 Arguments
   PATH_OR_ARCHIVE  FOLDER_PATH  (Required)
@@ -93,7 +95,7 @@ Options
 - `--reverse`: reverse spread order for manga or RTL layout.
 - `--format`: `auto`, `png`, or `jpg`; `auto` detects input format.
 - `--gap`: add gap pixels on each side of touching images; visible gap between adjacent images is twice this value. Default `0`.
-- `--threads`: number of processing threads; default `6`.
+- `--threads`: number of pages processed at once; default is half the CPU thread count.
 
 Filenames need at least `pXXX-YYY`. Prefix `p` differentiates page numbers from other text. Other text is retained in final filename.
 
