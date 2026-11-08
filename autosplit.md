@@ -24,34 +24,17 @@ Options
   -h, --help               Show this message and exit.
 ```
 
-`--title` tries to match the volume filename and image filename.
+- `--title` seeds volume-folder and inner names; `--inner-title` overrides only the
+  image name; `--publisher` is needed to append a chapter title.
+- `--limit-to` restricts the volume regex to one group/ripper; `--is-oneshot`
+  drops volume information.
 
-`--inner-title` overrides the image filename matching pattern.
-
-`--publisher` is needed to add a chapter title when a chapter title exists.
-
-`--is-oneshot` marks the series as one-shot, without volume information.
-
-`--limit-to` limits the regex to a certain group or ripper.
-
-The regex should match patterns such as:
+Filenames should match patterns such as these (`{HQ}` is optional; the last cannot include a chapter name):
 
 - `Manga Title - c001 (v01) - p001 [dig] [Chapter Title] [Publisher Name?] [Group] {HQ}.jpg` (`danke/nao`)
-- `Manga Title - c001 (v01) - p000 [Cover] [dig] [Chapter Title] [Publisher Name?] [Group] {HQ}.jpg` (`danke/nao`)
-- `Manga Title - c001 (v01) - p000 [Cover] [dig] [Publisher Name?] [Group] {HQ}.jpg` (`danke/LuCaZ/nao`)
-- `Manga Title - c001 (v01) - p001 [dig] [Publisher Name?] [Group] {HQ}.jpg` (`danke/LuCaZ/nao`)
 - `Manga Title - c001 (v01) - p001 [Publisher Name?] [Group] {HQ}.jpg` (`1r0n`)
-- `Manga Title - c001x1 (c001.1) (v01) - p001 [dig] [Publisher Name?] [Group] {HQ}.jpg`
 
-The `{HQ}` marker is optional. The last pattern cannot include a chapter name.
-
-Output examples:
-
-- With `[Chapter Title]` and `--publisher`: `01.001 - Chapter Title.cbz`
-- Without `[Chapter Title]` and with `--publisher`: `01.001.cbz`
-- Without `--publisher`: `01.001.cbz`
-- With `--is-oneshot`, sometimes: `00.001.cbz`
-- With `#1`, `x1`, or similar after chapter number: `01.001.5.cbz`
-- With `(c001.1)` after chapter number: `01.001.1.cbz`
+Output is `<volume>.<chapter>.cbz` (`01.001.cbz`). A chapter title plus `--publisher` appends
+`- Chapter Title`; `#1`/`x1` yields `.5`, `(c001.1)` yields `.1`; one-shots use `00.001.cbz`.
 
 Report unexpected results in the [Issues](https://github.com/noaione/nao-manga-rls/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc).

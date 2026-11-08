@@ -30,21 +30,11 @@ Use sidebar for individual command pages. Grouped docs:
 - [Image operations](imops)
 - [Orchestration](orchestra)
 
-The CLI groups commands into panels. `nmanga --help` shows every panel and its commands:
+`nmanga --help` groups commands into panels: Analyze, Auto Processing, ML
+Processing, Archive Processing, Release Management, Packing Utilities, Splitting
+Utilities, Image Utilities, and Configuration.
 
-- **Analyze**: `analyze-peaks`, `analyze-shades`, `lookup`, `calc`
-- **Auto Processing**: `orchestra`, `autolevel`, `autolevel2`, `autolevel3`, `autoposterize`
-- **ML Processing**: `ort` (`infer`, `backends`), `torch` (`infer`, `to-onnx`)
-- **Archive Processing**: `epub`, `pdf`
-- **Release Management**: `releases`, `releasesch`, `tag`, `rawtag`, `strip`, `shiftname`, `timewizard`
-- **Packing Utilities**: `pack`, `packepub`, `packcomment`
-- **Splitting Utilities**: `autosplit`, `manualsplit`, `merge`
-- **Image Utilities**: `forcegray`, `posterize`, `posterize2`, `rescale`, `rescale2`, `jpegify`, `jxlify`, `spreads`, `optimize`, `mixmatch`, `imops`
-- **Configuration**: `config`, `install-completion`, `version`
-
-Individual pages cover splitting, release, packing, image optimization, spread
-joining, tagging, measurement, machine-learning inference, and configuration
-commands.
+The sidebar links every page; each page lists the commands in its group.
 
 ### Global options
 

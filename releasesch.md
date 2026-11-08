@@ -1,12 +1,9 @@
 ## `releasesch` command
 
-Create a release for one chapter and format its filenames.
-
-`releasesch` is the chapter-specific counterpart to [`releases`](releases).
-It requires `--chapter`, optionally accepts an associated `--volume`, and
-formats every page in one directory with chapter metadata. Like `releases`, it
-renames files in place and can tag or optimize them; it does not create the
-final archive.
+Create a release for one chapter and format its filenames. Requires `--chapter`;
+`--volume` is a single volume only — omnibus ranges such as `1-2` are rejected.
+It renames in place and can tag or optimize, but does not create the final
+archive.
 
 ```text
 Usage: nmanga releasesch [OPTIONS] FOLDER_PATH
@@ -65,44 +62,15 @@ Options
   -h, --help                    Show this message and exit.
 ```
 
-Options:
-
-- `--title`: series title.
-- `--year`: series year, used for EXIF tagging.
-- `--publisher`: publisher.
-- `--chapter`: chapter number.
-- `--chapter-title`: chapter title, inserted between publication type and publisher.
-- `--volume`: associated volume; a single volume only — omnibus ranges such as `1-2` are rejected; defaults to `(NA)` when omitted.
-- `--publication-type`: `digital`, `magazine`, `scan`, `web`, `digital-raw`, `magazine-raw`, `mix`, or `none`.
-- `--credit`: ripper or group name.
-- `--email`: email used for EXIF tagging.
-- `--revision`: release revision number, minimum `1`.
-- `--extra-meta`: metadata added to archive filename before publication type.
-- `--is-high-quality`: deprecated; use `--quality`.
-- `--quality`: image quality marker, `HQ`, `LQ`, or `auto`.
-- `--tag`/`--no-tag`: enable or disable EXIF tagging.
-- `--optimize`/`--no-optimize`: enable or disable pingo optimization.
-- `--bracket-type`: bracket used around ripper name.
-- `--exiftool-exec`: path to exiftool executable.
-- `--pingo-exec`: path to pingo executable.
-- `--threads`: number of pages processed at once; default is half the CPU thread count.
+- Without `--volume`, filenames use `(NA)`; with `-vol 3`, `(v03)`.
+- Input names need `pXXX`/`pXXX-YYY` (other text kept); `--publication-type none` omits `[dig]`.
 
 Examples:
 
-- `nmanga releasesch -t "The Necromancer Maid" -pub "Comikey" -ch 26 -pt web -cht "Princess Chloe" ./c026`
-  - `The Necromancer Maid - c026 (NA) - p000 [web] [Princess Chloe] [Comikey] [RIPPER]`
-- `nmanga releasesch -t "The Necromancer Maid" -pub "Comikey" -vol 3 -ch 26 -pt web -cht "Princess Chloe" ./c026`
-  - `The Necromancer Maid - c026 (v03) - p000 [web] [Princess Chloe] [Comikey] [RIPPER]`
+```sh
+nmanga releasesch -t "The Necromancer Maid" -pub "Comikey" -ch 26 -pt web -cht "Princess Chloe" ./c026
+# -> The Necromancer Maid - c026 (NA) - p000 [web] [Princess Chloe] [Comikey] [RIPPER]
 
-Input filenames need at least one of these patterns:
-
-- `pXXX`
-- `pXXX-YYY`
-
-Other filename text is ignored and retained in final filename.
-
-Use publication type `none` to omit `[dig]` from image filenames.
-
-Use `releasesch` when all pages belong to one known chapter. Use `releases`
-when filenames contain volume and chapter information that nmanga should parse
-across a series or volume directory.
+nmanga releasesch -t "The Necromancer Maid" -pub "Comikey" -vol 3 -ch 26 -pt web -cht "Princess Chloe" ./c026
+# -> The Necromancer Maid - c026 (v03) - p000 [web] [Princess Chloe] [Comikey] [RIPPER]
+```

@@ -1,11 +1,8 @@
 ## `optimize` command
 
-Optimize images with pingo.
-
-`optimize` rewrites supported images in place using Pingo's lossless or
-near-lossless optimization settings. Its optimization pass can strip metadata,
-so run it before [`tag`](tag) if EXIF metadata must remain.
-It does not rename files or create an archive.
+Optimize images in place with pingo. It does not rename files or create an
+archive. Its pass can strip metadata, so run it before [`tag`](tag) when EXIF
+must remain. Keep a backup when exact files matter.
 
 ```text
 Usage: nmanga optimize [OPTIONS] FOLDER_PATH
@@ -21,18 +18,7 @@ Options
   -h, --help         Show this message and exit.
 ```
 
-`--aggressive` trades quality for a smaller file: it selects `-jpgtype=1`
-on alpha builds, and near-lossless `-q=97` for JPG or `-webp` mode for WEBP on
-stable builds.
-
-`--pingo-exec` sets the path to the pingo executable.
-
-The command detects relevant images and applies opinionated optimization. The
-flags depend on whether pingo reports itself as an alpha build:
-
-- Alpha pingo: `-strip`, with `-s0` for JPG, `-sb` for PNG, and `-s9` for WEBP.
-- Stable pingo: `-notime -lossless -s4`; `--aggressive` replaces `-lossless`
-  with `-q=97` for JPG or with `-webp` for WEBP.
-
-Run this before tagging images. Keep a backup if preserving existing metadata
-or exact binary files matters.
+- `--aggressive` trades quality for size: alpha builds use `-jpgtype=1`; stable
+  builds drop `-lossless` for `-q=97` (JPG) or `-webp` (WEBP).
+- Alpha pingo uses `-strip` (`-s0` for JPG, `-sb` for PNG, `-s9` for WEBP); stable
+  pingo uses `-notime -lossless -s4`. `--pingo-exec` sets the pingo binary.

@@ -1,6 +1,6 @@
 ## `config` command
 
-Configure `nmanga` defaults and executable paths.
+Configure `nmanga` defaults and executable paths. The command warns when initial setup is incomplete.
 
 ```text
 Usage: nmanga config [OPTIONS]
@@ -10,8 +10,6 @@ Usage: nmanga config [OPTIONS]
 Options
   -h, --help  Show this message and exit.
 ```
-
-Run `nmanga config` to configure settings. The command warns when initial setup is incomplete.
 
 ### Defaults
 
@@ -47,16 +45,11 @@ Configuration key | Default | Meaning
 --- | --- | ---
 `png_tag` | `false` | Enable experimental PNG tagging.
 
-Configuration is saved as JSON:
-
-- Windows: `%APPDATA%\nmanga\config.json`
-- Linux/macOS: `~/.config/nmanga/config.json`
-
-Saved JSON uses top-level sections `defaults`, `executables`, and `experimentals`. The generated `_is_first_time` field is setup metadata, not a user setting.
+Config is saved as JSON at `%APPDATA%\nmanga\config.json` on Windows and `~/.config/nmanga/config.json` on Linux/macOS. Top-level sections are `defaults`, `executables`, and `experimentals`; `_is_first_time` is setup metadata, not a user setting.
 
 ### `install-completion`
 
-Install shell completion for current user shell.
+Installs completion for the detected shell.
 
 ```text
 Usage: nmanga install-completion [OPTIONS]
@@ -69,7 +62,7 @@ Options
 
 ### `version`
 
-Show version and runtime information.
+Reports version, author, working directory, Python version, and platform.
 
 ```text
 Usage: nmanga version [OPTIONS]

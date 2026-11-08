@@ -2,13 +2,8 @@
 
 ### `rawtag`
 
-Tag images with caller-provided metadata. Unlike `tag`, this does not build release metadata from volume, chapter, or publication options.
-
-Use `rawtag` when title and email are enough, or when another tool already
-decided the release filename. It writes EXIF metadata to images but does not
-rename them or create an archive. `tag` is the better choice when filename
-metadata such as volume, chapter, publication type, and revision should be
-generated together.
+Tag images with caller-provided metadata. Writes EXIF in place without renaming
+or archiving; unsupported formats are skipped.
 
 ```text
 Usage: nmanga rawtag [OPTIONS] FOLDER_PATH
@@ -37,18 +32,9 @@ Options
 
 ### `strip`
 
-Strip all metadata from images.
-
-`strip` removes the metadata tags from every supported image in a folder, in
-place: EXIF, IPTC, XMP, comments, and similar. It is the cleanup counterpart
-to [`tag`](tag) and [`rawtag`](release-utilities#rawtag) — it does not add
-metadata, rename files, or create an archive. Unsupported image formats are
-skipped, and the command requires ExifTool.
-
-Removing all metadata also removes the colour-space tags. Pass
-`--keep-colorspace` to copy the colour-space tags (ICC profile, `ColorSpace`,
-and related tags) back from the original file after the strip, which avoids a
-colour shift in images that depend on an embedded profile.
+Strip all metadata from images in a folder. Removes EXIF, IPTC, XMP, and comments
+in place; requires ExifTool and skips unsupported formats. `-k/--keep-colorspace`
+copies ICC/`ColorSpace` tags back, avoiding colour shifts when a profile matters.
 
 ```text
 Usage: nmanga strip [OPTIONS] FOLDER_PATH
@@ -78,25 +64,15 @@ Options
 
 ### `shiftname`
 
-Rename images using padded numbers.
+Rename images to zero-padded page numbers (`p000.jpg`; three digits minimum),
+starting at `0`. `-r/--reverse` numbers pages bottom up, `-sa/--spreads-aware`
+keeps spread ranges together, and `-t`/`-vol` prefix the names. No archive is created.
 
-`shiftname` is a filename-only utility. It walks images in sorted order and
-renames them to zero-padded page names such as `p000.jpg` and `p001.jpg`
-(three digits minimum), starting at `0` by default. Use `--start` when the
-first page should have another number, `--reverse` to number the pages bottom
-up so the last file becomes the first page, and `--spreads-aware` to keep
-two-page spread ranges together. An optional title and volume are prefixed to
-each generated name, such as `Title - v01 - p000.jpg`; they do not create an
-archive.
-
-The order the files are renamed in is worked out automatically: a right shift
-is renamed descending and a left shift ascending, so no file is overwritten by
-another. The whole plan is validated before the first rename, a destination
-held by an existing file is never replaced (the move is atomic no-replace
-where the platform supports it), and a rename that fails partway is rolled
-back. If no safe order exists — for example a cycle — nothing is renamed and
-the command exits non-zero. Use `--dry-run` to print the planned order without
-renaming anything.
+- Order is automatic: right shifts descending, left shifts ascending.
+- The plan is validated first; existing destinations are never replaced (atomic where supported).
+- A partial failure is rolled back; with no safe order, nothing is renamed and
+  the command exits non-zero.
+- `-n/--dry-run` prints the planned order without renaming.
 
 ```text
 Usage: nmanga shiftname [OPTIONS] FOLDER_PATH
@@ -124,16 +100,10 @@ Options
   -h, --help        Show this message and exit.
 ```
 
-When no images are found the command warns and leaves the folder untouched.
-
 ### `timewizard`
 
-Set file timestamps from Unix epoch seconds. On Windows, creation time is also changed.
-
-This changes filesystem metadata in place, not image EXIF metadata. Given a
-folder, it sets the timestamp of every image inside it; given an archive
-file, it sets the timestamp of the archive itself. Convert the desired date
-to Unix seconds before passing `--timestamp`.
+Set a file's atime/mtime from Unix epoch seconds; on Windows, creation time too.
+A folder applies to every image inside, an archive path to the archive itself.
 
 ```text
 Usage: nmanga timewizard [OPTIONS] PATH_OR_ARCHIVE_FILE

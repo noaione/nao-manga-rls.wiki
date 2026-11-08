@@ -15,7 +15,9 @@ Commands
 
 ### `spreads join`
 
-Join multiple spreads into one image.
+Join multiple spreads into one image. `-s` is repeatable (e.g. `-s 3-4 -s 99-100`);
+`--use-pil` joins with Pillow instead of ImageMagick. Input names need a `pXXX`
+marker (other text is kept), and joined sources move to `backup/`.
 
 ```text
 Usage: nmanga spreads join [OPTIONS] FOLDER_PATH
@@ -47,21 +49,10 @@ Options
   -h, --help                                Show this message and exit.
 ```
 
-- `--quality`: output quality, mainly for JPG export.
-- `--spreads`: repeatable spread information, such as `-s 3-4 -s 99-100`.
-- `--reverse`: reverse spread order for manga or RTL layout.
-- `--format`: `auto`, `png`, or `jpg`; `auto` detects input format.
-- `--gap`: add gap pixels on each side of touching images; visible gap between adjacent images is twice this value. Default `0`.
-- `--use-pil`: use Pillow instead of ImageMagick; may use more memory.
-- `--magick-exec`: path to ImageMagick executable; default `magick`.
-
-Filenames need at least `pXXX`. Prefix `p` differentiates page numbers from other text. Other text is retained in final filename.
-
-Command creates `backup` with unmerged images.
-
 ### `spreads split`
 
-Split one joined spread into two images.
+Split joined spreads; filenames need at least `pXXX-YYY` (other text is kept), and
+merged sources move to `backup/`.
 
 ```text
 Usage: nmanga spreads split [OPTIONS] FOLDER_PATH
@@ -90,13 +81,3 @@ Options
                                           value. (Default: 0)
   -h, --help                               Show this message and exit.
 ```
-
-- `--quality`: output quality, mainly for JPG export.
-- `--reverse`: reverse spread order for manga or RTL layout.
-- `--format`: `auto`, `png`, or `jpg`; `auto` detects input format.
-- `--gap`: add gap pixels on each side of touching images; visible gap between adjacent images is twice this value. Default `0`.
-- `--threads`: number of pages processed at once; default is half the CPU thread count.
-
-Filenames need at least `pXXX-YYY`. Prefix `p` differentiates page numbers from other text. Other text is retained in final filename.
-
-Command creates `backup` with merged images.

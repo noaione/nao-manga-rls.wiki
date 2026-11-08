@@ -2,15 +2,9 @@
 
 Manually split volumes into chapters using multiple modes.
 
-`manualsplit` is the interactive fallback for archives whose filenames do not
-match the patterns expected by [`autosplit`](autosplit). The input can be an
-archive or a folder of images. It maps each image to a page number, asks for
-the chapter ranges, and writes a CBZ for each range that has pages. The
-source is never deleted.
-
-Unlike `autosplit`, no chapter or volume convention is required in the
-filenames: page numbers can come from bare filenames, the standard
-`p001`/`p001-002` naming, a custom regex, or a custom filename mapping.
+Interactive fallback for archives whose filenames do not fit [`autosplit`](autosplit).
+The input can be an archive or a folder of images. It asks for page-numbering
+rules and chapter ranges, then writes one CBZ per range; the source is kept.
 
 ```text
 Usage: nmanga manualsplit [OPTIONS] PATH_OR_ARCHIVE_FILE
@@ -37,87 +31,43 @@ Options
   -h, --help        Show this message and exit.
 ```
 
-`PATH_OR_ARCHIVE_FILE` accepts a CBZ, CBR, CB7, or TAR archive, or a directory
-of images.
+`PATH_OR_ARCHIVE_FILE` accepts a CBZ, CBR, CB7, or TAR archive, or an image folder.
 
 ### Input and output
 
-`--output` selects the directory that receives the chapter archives. When it is
-omitted, the output folder is derived from the source: a directory named after
-the volume (`v01`) beside the source when `--volume` is given, or `v00`
-otherwise. An omnibus volume keeps its range in the folder name (`v01-02`).
-
-`--volume` describes the whole source. It accepts an integer, a float, or an
-omnibus range such as `1-2`, and sets the default output folder and the volume
-part of the generated chapter filenames. `--per-chapter-volume` asks for a
-volume for every chapter range instead, which is useful when one archive
-contains several volumes. A chapter range's own volume overrides the
-command-level default for that chapter's filename; the folder still defaults
-to `--volume` (or `v00`).
-
-Each archive is named with the volume, when known, and the three-digit chapter
-number, for example `01.005.cbz`, plus the chapter title when one was entered.
-Existing chapter archives are skipped unless `--force` is supplied. Pages that
-fall outside every chapter range are reported and skipped.
+- `-o/--output` picks the output directory; omitted, it derives from the source
+  (`vXX` beside it, or `v00`; omnibus keeps its range such as `v01-02`).
+- `-vol/--volume` accepts an integer, float, or omnibus range (`1-2`). It sets
+  the default output folder and the volume in chapter filenames.
+- `-pcv/--per-chapter-volume` asks per chapter range; that volume overrides the
+  default in the filename, though the folder still uses `--volume` (or `v00`).
+- Archives are `<volume>.<chapter>.cbz` (e.g. `01.005.cbz`), plus the title when
+  entered; existing ones are skipped unless `-f/--force`, and stray pages are skipped.
 
 ### Page numbering
 
-The command asks which mode to use:
+Four modes (page-number or regex, each with an optional custom mapping):
 
-```text
-[?] Select mode:
- > Page number mode (bare `001`, or the standard `p001`/`p001-002` naming)
-   Regex mode (custom regex with two capture groups for the page number)
-   Page number mode with custom page number mapping
-   Regex mode with custom page number mapping
-```
-
-- Page number mode: reads a bare page number (`001` or a spread such as
-  `003-004`, when the stem is only the number) or the standard
-  `p001`/`p001-002` naming anywhere in the filename.
-- Regex mode: uses a custom regex whose first two capture groups are the page
-  number, or the first and last page of a spread. This replaces the built-in
-  detection, and is needed when the filenames use neither standard form.
-- Custom page number mapping: maps filename fragments to fixed page numbers,
-  such as `cover` to `1` or `credits` to `2`. It can be combined with either
-  mode.
+- Page number: bare `001`/`003-004` stems, or `p001`/`p001-002` anywhere in the name.
+- Regex: two capture groups for the page(s); replaces built-in detection.
+- Either mode plus a custom filename-fragment→page map (e.g. `cover` to `1`).
 
 ### Chapter ranges
 
-After the mode, the command asks whether the volume has chapter titles, then
-collects each chapter's number and page range. A chapter number may be an
-integer or a float such as `12.5`. The page range accepts:
-
-- `21`: page 21 through the end of the source.
-- `1-20`: pages 1 through 20.
-- `1,5-20`: page 1 and pages 5 through 20, skipping pages 2 to 4.
-
-A comma means the pages were picked by hand, so a bare number inside a list is
-only that page and never opens up to the end of the source. An image named for
-a spread (`p003-004`) belongs to the range that owns its first page.
+Ranges accept `21` (to the end), `1-20`, or `1,5-20` (page 1 and 5–20, skipping 2–4);
+a comma disables the open-ended bare form. A spread image belongs to the range
+owning its first page. Chapter numbers may be floats (`12.5`).
 
 ### GUI mode
 
-`nmanga-gui` is an optional PySide6 front-end for the same chapter split core.
-Install it with the `gui` extra (`uv sync --extra gui` or
-`pip install 'nmanga[gui]'`), then run `nmanga-gui`.
+`nmanga-gui` is an optional PySide6 front end for the same split core; install
+with the `gui` extra (`uv sync --extra gui` or `pip install 'nmanga[gui]'`).
+The Split into chapters button writes the archives.
 
-The window loads a folder of images or an archive, either through the
-Folder/Archive chooser or by dragging one from the file manager and dropping it
-anywhere on the window. It shows the pages as a thumbnail grid and lets you:
-
-- drag-select pages and add them as a chapter range, or point the selected
-  chapter row at the selection;
-- edit the chapter table directly — number, title, pages, and per-chapter
-  volume — reorder or remove rows, or split the loaded pages evenly over a
-  number of chapters;
-- use the same range syntax as the CLI, including comma lists such as `1,5-20`
-  to skip pages and a volume of `1-2` for an omnibus;
-- see which chapter owns each page on the grid, with uncovered, overlapping, or
-  missing pages listed in the status bar;
-- set the default volume, output folder, and overwrite behaviour, plus an
-  optional page regex and custom page mapping under the advanced options.
-
-The output folder is prefilled with the source's parent directory when it is
-empty, and must be set before splitting. The Split into chapters button
-writes the archives through the same code as the CLI.
+- Load a folder or archive via the chooser, or drop one anywhere on the window;
+  pages appear as a thumbnail grid.
+- Drag-select pages, then add a range or retarget the selected chapter row.
+- Edit number/title/pages/volume per row, reorder or remove rows, or split
+  evenly over N chapters; range syntax matches the CLI (`1,5-20`, `1-2`).
+- The grid shows each page's owner; uncovered, overlapping, and missing pages are
+  listed in the status bar. The output folder is prefilled from the source's parent.

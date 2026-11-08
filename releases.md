@@ -1,15 +1,11 @@
 ## `releases` command
 
-Create a release from `comix`-formatted filenames.
+Create a release from `comix`-formatted filenames. It parses volume, chapter,
+and page markers, renames images in place, and can tag or optimize them; it does
+not create an archive — use [`pack`](pack) afterward.
 
-`releases` is for a volume or a folder containing multiple volumes. It parses
-the existing volume, chapter, and page markers, renames images in place to
-nmanga's release format, and can optionally run Pingo optimization and
-ExifTool tagging afterward. It does not create an archive; use [`pack`](pack)
-after the filenames and metadata are ready.
-
-The command is intentionally filename-driven. If an image does not match the
-expected page pattern, processing stops instead of guessing a page number.
+If an image filename does not match the expected page pattern, processing stops
+instead of guessing a page number.
 
 ```text
 Usage: nmanga releases [OPTIONS] FOLDER_PATH
@@ -67,38 +63,8 @@ Options
   -h, --help                    Show this message and exit.
 ```
 
-Options:
-
-- `--title`: series title.
-- `--year`: series year, used for EXIF tagging.
-- `--publisher`: publisher.
-- `--publication-type`: `digital`, `magazine`, `scan`, `web`, `digital-raw`, `magazine-raw`, `mix`, or `none`.
-- `--credit`: ripper or group name.
-- `--email`: email used for EXIF tagging.
-- `--revision`: release revision number, minimum `1`.
-- `--extra-meta`: metadata added to archive filename before publication type.
-- `--is-oneshot`: marks series as one-shot and omits volume from filename.
-- `--quality`: image quality marker, `HQ`, `LQ`, or `auto`.
-- `--omni`: combines auto-detected volume numbers into omnibus range, such as `v01-02`.
-- `--is-high-quality`: deprecated; use `--quality`.
-- `--tag`/`--no-tag`: enable or disable EXIF tagging.
-- `--optimize`/`--no-optimize`: enable or disable pingo optimization.
-- `--bracket-type`: bracket used around ripper name.
-- `--exiftool-exec`: path to exiftool executable.
-- `--pingo-exec`: path to pingo executable.
-- `--threads`: number of pages processed at once; default is half the CPU thread count.
-
-The command renames files in the input directory. With the default
-`--tag`, it also writes EXIF metadata when ExifTool is available. Add
-`--optimize` to run Pingo after renaming. These operations modify the input
-directory, so keep a backup or work on a copy when the original names matter.
-
-Input filenames must match pattern similar to:
-
-`Manga Title - vXX - pXXX`
-
-Use publication type `none` to omit `[dig]` from image filenames.
-
-`--extra-meta` is inserted before publication type:
-
-`Manga Title vXX (20xx) (EXTRA META HERE) (Digital) (XXX)`
+- Renames the input directory in place. Tagging is on by default (when ExifTool
+  is available); add `--optimize` for Pingo. Back up the originals first.
+- Input names look like `Manga Title - vXX - pXXX`.
+- `--extra-meta` goes before the publication type: `Manga Title vXX (20xx) (EXTRA META HERE) (Digital) (XXX)`.
+- `--publication-type none` omits `[dig]` from image filenames.

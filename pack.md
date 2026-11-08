@@ -1,12 +1,10 @@
 ## `pack` command
 
-Pack a release into an archive. Default output is `.cbz`; `cb7` and `epub` are also supported.
+Pack an image folder into a new archive (`cbz` by default; `cb7` and `epub` are
+supported). It does not preserve an existing EPUB's XHTML or OPF — see
+[`packepub`](packing-utilities#packepub) for that.
 
-`pack` starts with a directory of images and creates a new archive. It can
-produce CBZ, CB7, or an image-based EPUB with `--mode`; it does not preserve an
-existing EPUB's XHTML or OPF structure. For that use case, see
-[`packepub`](packing-utilities#packepub), which repackages a full extracted
-EPUB directory.
+Requires `--volume` or `--chapter` (`--volume` wins if both); `raw` is rejected.
 
 ```text
 Usage: nmanga pack [OPTIONS] FOLDER_PATH
@@ -48,35 +46,7 @@ Options
   -h, --help  Show this message and exit.
 ```
 
-Options:
-
-- `--title`: series title.
-- `--year`: series year used in the archive filename.
-- `--volume`: volume number; supports omnibus ranges such as `1-2`.
-- `--chapter`: chapter number.
-- `--publication-type`: `digital`, `magazine`, `scan`, `web`, `digital-raw`, `magazine-raw`, `mix`, or `none`.
-- `--credit`: ripper or group name.
-- `--email`: email stored as the archive comment.
-- `--revision`: release revision number.
-- `--extra-meta`: metadata added to archive filename before publication type.
-- `--bracket-type`: bracket used around ripper name.
-- `--mode`: archive output mode: `raw`, `cbz`, `cb7`, or `epub`; default `cbz`.
-- `--compression-level`: archive compression level from `0` to `9`; default `7`.
-
-The command packs images from folder and adds email to archive comment. `FOLDER_PATH` is required.
-
-At least one of `--volume` or `--chapter` is required; the command errors when
-neither is given. They change the packed filename format:
-
-- `--volume`: `Manga Title vXX (20xx) (Digital) (XXX)`
-- `--chapter`: `Manga Title XXX (20xx) (Digital) (XXX)`
-
-If both are provided, `--volume` takes priority. `--volume` can represent an omnibus range.
-
-`raw` appears in current mode choices but is rejected by `pack`; use an archive mode.
-
-Use publication type `none` to omit `[dig]` from image filenames.
-
-`--extra-meta` is inserted before publication type:
-
-`Manga Title vXX (20xx) (EXTRA META HERE) (Digital) (XXX)`
+- `--volume` gives `Manga Title vXX (20xx) (Digital) (XXX)`; `--chapter` gives
+  `Manga Title XXX (20xx) (Digital) (XXX)`. `--volume` accepts an omnibus range.
+- The email is stored as the archive comment.
+- `--publication-type none` omits `[dig]`; `--extra-meta` goes before the type.

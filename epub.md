@@ -1,18 +1,11 @@
 ## EPUB processing commands
 
-An EPUB is a ZIP-based publication package. It normally contains XHTML page
-documents, an OPF package document, a spine that defines reading order, and
-image assets. These commands work with two different representations:
+An EPUB is a ZIP of XHTML pages, an OPF package, a spine, and image assets. These commands work with two representations:
 
-- An `.epub` file is the packaged archive. `extract` and `diff` accept this
-  form.
-- An extracted EPUB directory contains the same package files and folders on
-  disk. `render` and `merge-images` accept this form.
+- `.epub` file: `extract` and `diff` accept this.
+- Extracted EPUB directory: `render` and `merge-images` accept this.
 
-The distinction matters: `extract` reads image files directly from the
-archive, while `render` opens extracted XHTML pages in Chromium and produces
-page images from their rendered layout. `epub extract` writes an image-only
-directory; it does not create a full extracted EPUB directory.
+`epub extract` writes an image-only directory, not a full extracted EPUB.
 
 ```text
 Usage: nmanga epub [OPTIONS] COMMAND [ARGS]...
@@ -26,17 +19,14 @@ Commands
   render        Render all pages from an EPUB file to a folder of images
 ```
 
-### Choosing a command
+Pick a command by job:
 
-Use `extract` when you need the original image assets without interpreting the
-HTML layout or converting the images. Use `render` when you need one image per
-page as the EPUB displays it, including page composition and overlays. Use
-`merge-images` to replace assets in an extracted EPUB, then use
-[`packepub`](packing-utilities#packepub) to package the result again. Use
-`diff` to inspect whether two EPUB builds differ and where those differences
-occur.
+- `extract` — original image assets, no layout interpretation.
+- `render` — one image per page as the EPUB displays it.
+- `merge-images` — replace assets in an extracted EPUB; then [`packepub`](packing-utilities#packepub).
+- `diff` — find whether two builds differ and where.
 
-A common workflow for inspecting and editing an EPUB is:
+Common workflow:
 
 ```text
 book.epub
@@ -44,43 +34,25 @@ book.epub
     └─ unzip / python -m zipfile -e ──> extracted-book/
                                            ├─ epub render
                                            ├─ edit package assets
-                                           └─ epub merge-images
-                                                   └─ packepub ──> rebuilt-book.epub
+                                           └─ epub merge-images ──> packepub
 ```
 
-To create the full extracted directory with Python's standard library:
+Create the extracted directory with Python's standard library:
 
 ```text
 python -m zipfile -e book.epub extracted-book
 ```
 
-Then render that directory:
-
-```sh
-nmanga epub render extracted-book -o rendered-pages --default-w 1600 --default-h 2400
-```
-
-When using `merge-images`, replacement filenames must match the stems of image
-assets in the extracted EPUB manifest. The sequential names produced by
-`epub extract` are useful for processing and comparison, but may need to be
-renamed before they can be merged back into an EPUB whose assets use different
-names.
+`merge-images` matches replacement files by image stem, so sequential names from `epub extract` may need renaming to match the EPUB's asset names.
 
 ### `epub extract`
 
-`extract` copies image assets referenced by the EPUB's spine pages into a
-separate output directory. It reads `META-INF/container.xml`, locates the OPF
-package document, follows its spine order, and resolves image references in
-the XHTML and SVG page content.
+Copies image assets referenced by spine pages into a separate directory.
 
-The extracted files are named sequentially as `i_0000.ext`, `i_0001.ext`, and
-so on. The original file extension and image bytes are preserved where
-possible. Special blank-image references are represented using a blank image
-when the command has a previous image from which it can obtain dimensions.
-
-`extract` does not launch a browser, apply CSS, combine overlays, rasterize
-text, or rewrite the EPUB. It is the right command when you want to process
-the source artwork itself.
+- Writes `i_0000.ext`, `i_0001.ext`, …; original extension and bytes are preserved where possible.
+- Blank-image references become a blank image when dimensions can be taken from a previous image.
+- Output is image-only: not an extracted EPUB package, and cannot be passed to `epub render`.
+- Input must be an existing `.epub`; the output directory is created when needed.
 
 ```text
 Usage: nmanga epub extract [OPTIONS] ARCHIVE_FILE
@@ -98,33 +70,19 @@ Options
   -h, --help  Show this message and exit.
 ```
 
-Example:
-
 ```sh
 nmanga epub extract -o extracted-images input.epub
 ```
 
-Input must be an existing `.epub` file. The output directory is created when
-needed. The output contains only the referenced image sequence; it is not an
-extracted EPUB package and cannot be passed to `epub render`.
-
 ### `epub merge-images`
 
-`merge-images` replaces image assets inside an extracted EPUB directory. It
-recursively scans the replacement directory and matches images by filename
-stem, case-insensitively. For example, `i_0007.jpg` matches an EPUB asset named
-`i_0007.png`; the replacement's extension becomes the new asset extension.
+Replaces image assets inside an extracted EPUB directory.
 
-After copying each replacement, the command updates local references in the
-package's XHTML, SVG, CSS, and other supported text documents. This keeps the
-EPUB valid when a replacement uses a different extension or path. A
-replacement directory must not be the same directory as the extracted EPUB.
-Ambiguous matches and unmatched manifests are reported as errors instead of
-being guessed.
-
-By default, old image files remain in the extracted package. Add
-`--remove-originals` to delete an old asset after all references have been
-rewritten.
+- Matches by filename stem, case-insensitively: `i_0007.jpg` matches an asset named `i_0007.png`; the replacement's extension becomes the new asset extension.
+- Rewrites references in XHTML, SVG, CSS, and other supported text documents, so a changed extension or path still yields a valid EPUB.
+- The replacement directory must not be the extracted EPUB directory.
+- Ambiguous matches and unmatched manifests are errors, not guesses.
+- Old assets stay by default; `--remove-originals` deletes an old asset after its references are rewritten.
 
 ```text
 Usage: nmanga epub merge-images [OPTIONS] EXTRACTED_FOLDER IMAGE_FOLDER
@@ -140,8 +98,6 @@ Options
   -h,--help           Show this message and exit.
 ```
 
-Example:
-
 ```sh
 nmanga epub merge-images extracted-book processed-images
 nmanga packepub extracted-book -t "Example Manga" -s "Digital" -c nao
@@ -149,22 +105,13 @@ nmanga packepub extracted-book -t "Example Manga" -s "Digital" -c nao
 
 ### `epub diff`
 
-`diff` compares two `.epub` archives without extracting them permanently. It
-matches spine pages by position, so inserting a page does not make every later
-page appear renamed. It compares other archive entries by path.
+Compares two `.epub` archives without extracting them.
 
-For text entries such as XHTML, CSS, and OPF files, the command prints unified
-diffs. For binary entries it compares hashes and, when possible, reports pixel
-differences for images. Page results distinguish identical pages, changed page
-markup, changed page images, re-encoded images that look identical, added
-pages, and removed pages.
-
-The OPF fields `dc:identifier`, `dc:date`, and
-`meta[property="dcterms:modified"]` are ignored by default because they are
-normally regenerated for each build. Use `--strict-metadata` when those fields
-must be compared too. The command reports whether any differences were found.
-It exits with status `0` even when differences exist, so a build or release
-check must read the printed result instead of the exit status.
+- Spine pages are matched by position, so inserting a page does not rename every later page; other entries are compared by path.
+- Text entries (XHTML, CSS, OPF) print unified diffs; binaries compare hashes, and images also report pixel differences when possible.
+- Page results: identical, changed markup, changed image, re-encoded but visually identical, added, removed.
+- `dc:identifier`, `dc:date`, and `meta[property="dcterms:modified"]` are ignored by default; `--strict-metadata` compares them.
+- Always exits `0`, even when differences exist — read the printed result, not the exit status.
 
 ```text
 Usage: nmanga epub diff [OPTIONS] OLD_EPUB NEW_EPUB
@@ -185,41 +132,21 @@ Options
   -h,--help                                  Show this message and exit.
 ```
 
-Examples:
-
 ```sh
 nmanga epub diff release-old.epub release-new.epub
-nmanga epub diff --strict-metadata -C 8 release-old.epub release-new.epub
 ```
 
 ### `epub render`
 
-`render` converts an extracted EPUB directory into one PNG image per spine
-page. It follows the EPUB spine, opens each XHTML page in Chromium through
-Playwright, waits for images and fonts to load, and determines how the page's
-image is positioned. For an image-only page, it can copy the source image
-directly. For a composed page, it screenshots the page overlay and composites
-that overlay onto the source image. Pages without a usable image become blank
-PNG pages.
+Renders an extracted EPUB directory into one PNG per spine page.
 
-This is a page renderer, not a second way to unzip an EPUB. It can preserve
-content that `extract` cannot represent as a standalone source asset, such as
-SVG-based layout, text overlays, or other XHTML composition. Composed and blank
-pages are written as PNG files. Image-only pages preserve their source
-extension. All output files use sequential names such as `i_0000.png` or
-`i_0000.jpg`.
-
-`render` accepts only an extracted EPUB directory. Passing `input.epub` is
-rejected. The directory must still contain files such as
-`META-INF/container.xml`, the OPF package document, the spine XHTML files, and
-their referenced assets.
-
-The renderer performs autolevel analysis on the rendered overlay by default
-when NumPy is available. Use `--no-autolevel` when the overlay must retain its
-original levels. `--legacy` selects the older autolevel analysis. If NumPy is
-not installed, rendering continues without leveling. Playwright and its
-Chromium runtime are required; Chromium is installed automatically when the
-Playwright executable is missing.
+- Image-only pages copy the source image; composed pages composite the rendered overlay onto the source image; pages without a usable image become blank PNGs.
+- Preserves content `extract` cannot: SVG-based layout, text overlays, other XHTML composition.
+- Output uses sequential names such as `i_0000.png` or `i_0000.jpg`; composed and blank pages are PNG, image-only pages keep their source extension.
+- Accepts only an extracted EPUB directory — `input.epub` is rejected. It must still contain `META-INF/container.xml`, the OPF package, the spine XHTML files, and referenced assets.
+- Autolevels the rendered overlay by default when NumPy is available; `--no-autolevel` keeps original levels, `--legacy` uses the older analysis. Without NumPy, rendering continues unleveled.
+- `--default-w`/`--default-h` set the fallback viewport and blank-page size; they do not force page size when the page declares its own viewport.
+- Playwright and its Chromium runtime are required; Chromium installs automatically when missing.
 
 ```text
 Usage: nmanga epub render [OPTIONS] FOLDER_PATH
@@ -253,13 +180,6 @@ Options
   -h, --help                           Show this message and exit.
 ```
 
-Example:
-
 ```sh
 nmanga epub render extracted-book -o rendered-pages --default-w 1600 --default-h 2400
 ```
-
-`--default-w` and `--default-h` provide the fallback viewport and the size of
-generated blank pages when an XHTML page does not declare its own viewport.
-They do not force every page to that exact size when the page contains a
-viewport declaration.

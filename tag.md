@@ -1,14 +1,8 @@
 ## `tag` command
 
-Tag images with EXIF metadata. Supported formats: `.jpg`, `.jpeg`, `.png`, `.webp`, `.tiff`, `.avif`, and `.jxl`.
-
-`tag` writes release metadata into each supported image without changing its
-pixels or filename. It needs either `--volume` or `--chapter` to construct the
-release name stored in EXIF. Use [`rawtag`](release-utilities#rawtag) when you
-only need caller-provided title metadata and do not want release numbering.
-
-The command requires ExifTool and processes a directory in place. Unsupported
-image formats are skipped.
+Tag images with EXIF metadata in place, without changing pixels or filenames.
+Requires `--volume` or `--chapter` and ExifTool; supported formats are `.jpg`,
+`.jpeg`, `.png`, `.webp`, `.tiff`, `.avif`, and `.jxl`, and others are skipped.
 
 ```text
 Usage: nmanga tag [OPTIONS] FOLDER_PATH
@@ -54,30 +48,8 @@ Options
   -h, --help        Show this message and exit.
 ```
 
-Options:
-
-- `--title`: series title.
-- `--year`: series year, used for EXIF tagging.
-- `--volume`: volume number; supports omnibus ranges such as `1-2`.
-- `--chapter`: chapter number.
-- `--publication-type`: `digital`, `magazine`, `scan`, `web`, `digital-raw`, `magazine-raw`, `mix`, or `none`.
-- `--credit`: ripper or group name.
-- `--email`: email used for EXIF tagging.
-- `--revision`: release revision number, minimum `1`.
-- `--extra-meta`: metadata added to archive filename before publication type.
-- `--bracket-type`: bracket used around ripper name.
-- `--exiftool-exec`: path to exiftool executable.
-- `--threads`: number of pages processed at once; default is half the CPU thread count.
-
-Command finds valid images and applies EXIF metadata.
-
-Provide `--volume` or `--chapter` to change packed filename format:
-
-- `--volume`: `Manga Title vXX (20xx) (Digital) (XXX)`
-- `--chapter`: `Manga Title XXX (20xx) (Digital) (XXX)`
-
-Use publication type `none` to omit `[dig]` from image filenames.
-
-`--extra-meta` is inserted before publication type:
-
-`Manga Title vXX (20xx) (EXTRA META HERE) (Digital) (XXX)`
+- `--volume` gives `Manga Title vXX (20xx) (Digital) (XXX)`; `--chapter` gives
+  `Manga Title XXX (20xx) (Digital) (XXX)`.
+- `--publication-type none` omits `[dig]`; `--extra-meta` goes before the type.
+- Use [`rawtag`](release-utilities#rawtag) for caller-provided title metadata
+  without release numbering.
