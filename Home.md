@@ -9,6 +9,36 @@ pip install -U git+https://github.com/noaione/nao-manga-rls.git
 
 Make sure you have [`git`](https://git-scm.com/) installed so `pip` can install from a Git repository.
 
+### Optional extras
+
+The base install covers most commands. Extras add optional runtimes and GUI
+support, installed from the same git URL:
+
+```sh
+pip install -U "nmanga[gui] @ git+https://github.com/noaione/nao-manga-rls.git"
+```
+
+| Extra | Adds |
+| --- | --- |
+| `gui` | PySide6, for the `nmanga-gui` manual split GUI |
+| `vapoursynth` | VapourSynth + `imageseqs`/`nimages`, for `autolevel3`, `posterize2`, `imops deblur2`, VapourSynth `lookup` methods, and the orchestra `v3`/`vapoursynth` actions |
+| `epub-render` | Playwright, for `epub render` |
+| `denoiser` | PyTorch/ONNX stack for `torch infer` and `torch to-onnx` |
+| `denoiser-ort` | Stock ONNX Runtime: CoreML on macOS, CPU elsewhere |
+| `denoiser-nvidia` | CUDA/TensorRT runtime and plugins; replaces `denoiser-ort` |
+| `denoiser-intel` | OpenVINO plugin; stacks on `denoiser-ort` or `denoiser-nvidia` |
+| `denoiser-wgpu` | WebGPU plugin |
+| `denoiser-mlx` | Apple MLX plugin (macOS 14+, Apple Silicon) |
+| `dev` | Test and lint tooling |
+
+`ort infer` needs `denoiser` plus one runtime extra; `torch infer` and `torch to-onnx` need only `denoiser`. `denoiser-nvidia` conflicts with `denoiser-ort`/`denoiser-mlx` (so `uv sync --all-extras` fails). There is no AMD extra yet; `amdgpu` is reserved.
+
+Install several extras in one bracket:
+
+```sh
+pip install -U "nmanga[denoiser,denoiser-nvidia] @ git+https://github.com/noaione/nao-manga-rls.git" --extra-index-url https://download.pytorch.org/whl/cu132
+```
+
 ### Configuration
 
 See [`nmanga config`](configuration) for defaults and executable paths.
